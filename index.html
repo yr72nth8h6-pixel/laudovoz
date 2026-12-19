@@ -1,0 +1,2650 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LaudoVoz Pro — Ditado Radiológico</title>
+  <!-- Tailwind CSS (com proteção contra bloqueio de firewall) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+            colors: {
+              cobalt: {
+                500: '#2563eb',
+                600: '#1d4ed8',
+                700: '#1e40af',
+              }
+            }
+          }
+        }
+      };
+    } else {
+      document.documentElement.classList.add('no-tailwind');
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Ícones SVG embutidos (especificidade 0 para não conflitar com utilitários) */
+    :where(i[data-lucide]) {
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    :where(i[data-lucide] > svg) {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Fallback visual completo caso o firewall bloqueie cdn.tailwindcss.com */
+    html.no-tailwind body {
+      margin: 0;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    html.no-tailwind.dark body {
+      background: #020617;
+      color: #f1f5f9;
+    }
+    html.no-tailwind .hidden { display: none !important; }
+    html.no-tailwind.dark .dark\:hidden { display: none !important; }
+    html.no-tailwind.dark .dark\:block { display: inline-block !important; }
+    html.no-tailwind #sidebar {
+      width: 310px;
+      background: #ffffff;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      height: 100vh;
+    }
+    html.no-tailwind.dark #sidebar {
+      background: #0f172a;
+      border-right-color: #1e293b;
+    }
+    html.no-tailwind #main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+    }
+    html.no-tailwind #top-toolbar,
+    html.no-tailwind #bottom-status-bar {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 14px;
+    }
+    html.no-tailwind #bottom-status-bar {
+      border-bottom: none;
+      border-top: 1px solid #e2e8f0;
+    }
+    html.no-tailwind.dark #top-toolbar,
+    html.no-tailwind.dark #bottom-status-bar {
+      background: #0f172a;
+      border-color: #1e293b;
+    }
+    html.no-tailwind #editor-wrapper {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    html.no-tailwind #report-card {
+      width: 100%;
+      max-width: 860px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px 32px;
+    }
+    html.no-tailwind.dark #report-card {
+      background: #0f172a;
+      border-color: #1e293b;
+    }
+    html.no-tailwind button {
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: inherit;
+      padding: 6px 10px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    html.no-tailwind.dark button {
+      background: #1e293b;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+    html.no-tailwind #btn-mic,
+    html.no-tailwind #btn-copy,
+    html.no-tailwind #btn-new-mask,
+    html.no-tailwind #btn-new-macro {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    html.no-tailwind #btn-mic.mic-recording {
+      background: #dc2626;
+      border-color: #dc2626;
+    }
+    html.no-tailwind input[type="text"],
+    html.no-tailwind select,
+    html.no-tailwind textarea {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    html.no-tailwind.dark input[type="text"],
+    html.no-tailwind.dark select,
+    html.no-tailwind.dark textarea {
+      background: #1e293b;
+      color: #f1f5f9;
+      border-color: #334155;
+    }
+    html.no-tailwind #masks-list,
+    html.no-tailwind #macros-list,
+    html.no-tailwind #corrections-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    html.no-tailwind #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    html.no-tailwind #modal-backdrop > div {
+      background: #0f172a;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 16px;
+    }
+    html.no-tailwind #toast-container {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    html.no-tailwind i[data-lucide] { width: 16px; height: 16px; }
+
+    /* Scrollbars discretas para sala de laudos */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    /* Editor estilo folha clínica com suporte a negrito nos títulos */
+    #report-editor {
+      font-family: Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 11pt;
+      line-height: 1.6;
+      tab-size: 4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #report-editor:focus {
+      outline: none;
+    }
+    #report-editor[data-empty="true"]::before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+      display: block;
+    }
+    .dark #report-editor[data-empty="true"]::before {
+      color: #64748b;
+    }
+    #report-editor .report-line {
+      min-height: 1.7em;
+    }
+    #report-editor .report-heading {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+    }
+
+    /* Impressão limpa do laudo */
+    @media print {
+      body { overflow: visible !important; background: #fff !important; color: #000 !important; }
+      #sidebar, #top-toolbar, #bottom-status-bar, #toast-container, #modal-backdrop, #commands-popover {
+        display: none !important;
+      }
+      #main-area, #editor-wrapper {
+        overflow: visible !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #fff !important;
+      }
+      #report-card {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        background: #fff !important;
+      }
+      #report-editor {
+        color: #000 !important;
+        background: #fff !important;
+        font-family: Tahoma, Geneva, Verdana, sans-serif !important;
+        font-size: 11pt !important;
+        height: auto !important;
+        min-height: 90vh !important;
+      }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+
+  <!-- ======================================================================= -->
+  <!-- 1. BARRA LATERAL ESQUERDA (MÁSCARAS E MACROS DE VOZ)                    -->
+  <!-- ======================================================================= -->
+  <aside id="sidebar" class="w-80 max-w-[88vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-30 fixed inset-y-0 left-0 md:static -translate-x-full md:translate-x-0 transition-transform duration-200">
+    <!-- Cabeçalho da Marca -->
+    <div class="h-14 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-600/20">
+          <i data-lucide="mic" class="w-4 h-4 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-sm tracking-tight">LaudoVoz</span>
+            <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20">Pro</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-none mt-0.5">Ditado Radiológico</p>
+        </div>
+      </div>
+      <button id="btn-close-sidebar" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Fechar barra lateral">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Abas: Máscaras | Macros | Correções -->
+    <div class="grid grid-cols-3 gap-1 p-2 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 shrink-0">
+      <button data-tab="masks" class="sidebar-tab flex items-center justify-center gap-1 py-2 rounded-lg text-[11px] font-semibold bg-blue-600 text-white transition-colors">
+        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+        <span>Máscaras</span>
+      </button>
+      <button data-tab="macros" class="sidebar-tab flex items-center justify-center gap-1 py-2 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
+        <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+        <span>Macros</span>
+      </button>
+      <button data-tab="corrections" class="sidebar-tab flex items-center justify-center gap-1 py-2 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
+        <i data-lucide="brain" class="w-3.5 h-3.5 text-amber-500"></i>
+        <span>Correções</span>
+        <span id="corrections-count-badge" class="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold">0</span>
+      </button>
+    </div>
+
+    <!-- PAINEL: MÁSCARAS -->
+    <div id="panel-masks" class="flex-1 flex flex-col min-h-0">
+      <div class="p-3 space-y-2.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <!-- Busca + Nova Máscara -->
+        <div class="flex items-center gap-1.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+            <input id="mask-search" type="text" placeholder="Buscar máscara ou modalidade..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500" />
+          </div>
+          <button id="btn-new-mask" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors" title="Criar nova máscara">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Nova</span>
+          </button>
+        </div>
+
+        <!-- Filtro por Modalidade -->
+        <div id="modality-filters" class="flex items-center gap-1 flex-wrap">
+          <button data-mod="ALL" class="mod-btn px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-600 text-white">Todas</button>
+          <button data-mod="RM" class="mod-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">RM</button>
+          <button data-mod="TC" class="mod-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">TC</button>
+          <button data-mod="US" class="mod-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">US</button>
+          <button data-mod="RX" class="mod-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">RX</button>
+        </div>
+      </div>
+
+      <!-- Lista de Máscaras -->
+      <div id="masks-list" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+
+      <!-- Rodapé: Exportar / Importar JSON -->
+      <div class="p-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 flex items-center gap-2 shrink-0">
+        <button id="btn-export-masks" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-medium transition-colors" title="Exportar backup completo (Máscaras, Macros e Correções) em JSON">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Backup JSON</span>
+        </button>
+        <button id="btn-import-masks" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-medium transition-colors" title="Importar backup JSON">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Importar</span>
+        </button>
+        <input id="import-file-input" type="file" accept=".json" class="hidden" />
+      </div>
+    </div>
+
+    <!-- PAINEL: MACROS DE VOZ -->
+    <div id="panel-macros" class="hidden flex-1 flex flex-col min-h-0">
+      <div class="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Diga o gatilho durante o ditado para expandir.</p>
+        <button id="btn-new-macro" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Nova</span>
+        </button>
+      </div>
+      <div id="macros-list" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    </div>
+
+    <!-- PAINEL: CORREÇÕES COM MEMÓRIA -->
+    <div id="panel-corrections" class="hidden flex-1 flex flex-col min-h-0">
+      <!-- Cadastro rápido -->
+      <div class="p-3 space-y-2 border-b border-slate-200 dark:border-slate-800 bg-amber-500/5 shrink-0">
+        <div class="grid grid-cols-1 gap-1.5">
+          <input id="corr-from" type="text" placeholder="Quando entender: (ex: sacro ilíaca)" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+          <input id="corr-to" type="text" placeholder="Transcreva: (ex: sacroilíaca)" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+            <input id="corr-case-sensitive" type="checkbox" class="w-3.5 h-3.5 rounded text-amber-500 focus:ring-amber-500" />
+            <span>Diferenciar maiúsc./minúsc.</span>
+          </label>
+          <button id="btn-add-correction" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1 shrink-0 transition-colors">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Memorizar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Busca + Aplicar ao Laudo -->
+      <div class="p-2.5 space-y-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+          <input id="corr-search" type="text" placeholder="Buscar correção..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+        </div>
+        <button id="btn-apply-corrections" class="w-full py-1.5 px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+          <span>Aplicar Correções ao Laudo</span>
+        </button>
+      </div>
+
+      <!-- Lista de Regras -->
+      <div id="corrections-list" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+
+      <!-- Rodapé: Exportar / Importar apenas Correções -->
+      <div class="p-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 flex items-center gap-2 shrink-0">
+        <button id="btn-export-corrections" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-medium transition-colors" title="Exportar dicionário de correções">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Exportar</span>
+        </button>
+        <button id="btn-import-corrections" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-medium transition-colors" title="Importar dicionário de correções">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Importar</span>
+        </button>
+        <input id="import-corrections-input" type="file" accept=".json" class="hidden" />
+      </div>
+    </div>
+  </aside>
+
+  <!-- Overlay mobile -->
+  <div id="sidebar-overlay" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-20 md:hidden"></div>
+
+  <!-- ======================================================================= -->
+  <!-- 2. ÁREA PRINCIPAL (TOOLBAR + EDITOR + BARRA INFERIOR DE DITADO)         -->
+  <!-- ======================================================================= -->
+  <div id="main-area" class="flex-1 flex flex-col h-screen min-w-0 relative">
+
+    <!-- BARRA SUPERIOR (TOOLBAR) -->
+    <header id="top-toolbar" class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-2 flex flex-col gap-2 shrink-0 z-10">
+      <!-- Linha 1: Menu, Título do Exame, Ações Principais -->
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+          <button id="btn-toggle-sidebar" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Mostrar/Ocultar Máscaras">
+            <i data-lucide="panel-left" class="w-4 h-4"></i>
+          </button>
+          <input id="exam-title" type="text" value="RM DE JOELHO" placeholder="TÍTULO DO EXAME / IDENTIFICAÇÃO..." class="flex-1 max-w-md bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm font-bold uppercase focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btn-save-as-mask" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-medium transition-colors" title="Salvar texto atual do editor como uma nova máscara">
+            <i data-lucide="bookmark-plus" class="w-3.5 h-3.5 text-blue-500"></i>
+            <span class="hidden sm:inline">Salvar como Máscara</span>
+          </button>
+
+          <button id="btn-ai-refine" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-all active:scale-95" title="Revisar concordância e termos médicos sob demanda com Gemini IA">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Refinar com IA</span>
+          </button>
+
+          <button id="btn-copy" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs transition-all active:scale-95" title="Copiar laudo completo">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span id="copy-btn-text">Copiar</span>
+          </button>
+
+          <button id="btn-print" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors" title="Imprimir laudo">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+          </button>
+
+          <button id="btn-undo" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors" title="Desfazer (Ctrl+Z)">
+            <i data-lucide="undo-2" class="w-4 h-4"></i>
+          </button>
+
+          <button id="btn-clear" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-500 border border-slate-200 dark:border-slate-700 transition-colors" title="Limpar laudo">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+
+          <button id="btn-theme" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-amber-500 dark:text-amber-400 transition-colors" title="Alternar Modo Escuro / Claro">
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden text-slate-700"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Linha 2: Navegação de Campos [...], Fonte, Referência de Comandos e Config -->
+      <div class="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-slate-100 dark:border-slate-800/80 text-xs">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <!-- Navegação de Campos [...] -->
+          <div class="inline-flex rounded-lg border border-blue-500/30 bg-blue-500/10 overflow-hidden">
+            <button id="btn-prev-field" class="px-2 py-1 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 transition-colors" title="Campo anterior (Alt+←)">
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-next-field" class="px-2.5 py-1 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 font-medium flex items-center gap-1 border-l border-blue-500/20 transition-colors" title="Próximo campo [...] (F2 ou Alt+→)">
+              <span>Próximo <code class="font-mono font-bold">[...]</code></span>
+              <kbd class="hidden sm:inline px-1 rounded bg-white/70 dark:bg-slate-800 text-[10px]">F2</kbd>
+            </button>
+          </div>
+
+          <!-- Tamanho da Fonte -->
+          <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-lg px-2 py-1 border border-slate-200 dark:border-slate-700" title="Fonte do laudo: Tahoma">
+            <i data-lucide="type" class="w-3.5 h-3.5 text-slate-400"></i>
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tahoma</span>
+            <select id="font-size-select" class="bg-transparent text-xs focus:outline-none cursor-pointer">
+              <option value="10">10pt</option>
+              <option value="11" selected>11pt</option>
+              <option value="12">12pt</option>
+              <option value="13">13pt</option>
+              <option value="14">14pt</option>
+              <option value="16">16pt</option>
+            </select>
+          </div>
+
+          <!-- Configuração de Parágrafo -->
+          <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer select-none" title="Define se o comando 'parágrafo' insere quebra dupla (\\n\\n) ou simples (\\n)">
+            <input id="chk-double-paragraph" type="checkbox" checked class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500" />
+            <span class="text-[11px] text-slate-600 dark:text-slate-300">Parágrafo duplo</span>
+          </label>
+
+          <!-- Botão Contextual: Memorizar Correção (Ctrl+M) -->
+          <button id="btn-memorize-selection" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/35 text-xs font-semibold transition-all" title="Memorizar correção para o trecho selecionado (Ctrl+M)">
+            <i data-lucide="brain" class="w-3.5 h-3.5"></i>
+            <span>Memorizar Correção</span>
+            <kbd class="hidden sm:inline px-1 rounded bg-white/70 dark:bg-slate-800 text-[10px] font-mono">Ctrl+M</kbd>
+          </button>
+        </div>
+
+        <!-- Botão de Referência Rápida de Comandos -->
+        <button id="btn-commands-ref" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-medium transition-colors">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 text-blue-500"></i>
+          <span>Comandos de Voz</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ÁREA DO EDITOR PRINCIPAL (RICH TEXT COM TÍTULOS EM MAIÚSCULAS E NEGRITO) -->
+    <main id="editor-wrapper" class="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-100 dark:bg-slate-950 flex justify-center">
+      <div id="report-card" class="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden min-h-full">
+        <div
+          id="report-editor"
+          contenteditable="true"
+          spellcheck="true"
+          role="textbox"
+          aria-multiline="true"
+          data-placeholder="Selecione uma máscara à esquerda ou clique em Gravar (Ctrl+Espaço ou F4) para ditar em tempo real..."
+          style="font-family: Tahoma, Geneva, Verdana, sans-serif; font-size: 11pt;"
+          class="w-full flex-1 p-5 sm:p-8 bg-transparent text-slate-800 dark:text-slate-100"
+        ></div>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 3. BARRA INFERIOR DE DITADO E STATUS EM TEMPO REAL                    -->
+    <!-- ===================================================================== -->
+    <footer id="bottom-status-bar" class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-3 sm:px-5 py-2.5 shrink-0 z-10">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+
+        <!-- Esquerda: Botão Grande de Microfone + Visualizador -->
+        <div class="flex items-center gap-3">
+          <button id="btn-mic" class="flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/25 transition-all active:scale-95">
+            <i id="mic-icon" data-lucide="mic" class="w-5 h-5"></i>
+            <span id="mic-label">Gravar Ditado</span>
+            <kbd class="hidden sm:inline-block text-[10px] font-mono bg-white/20 px-1.5 py-0.5 rounded">F4</kbd>
+          </button>
+
+          <!-- Visualizador de Nível de Voz -->
+          <div class="flex flex-col gap-0.5">
+            <canvas id="voice-meter" width="96" height="22" class="rounded bg-slate-100 dark:bg-slate-800"></canvas>
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <span id="status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="status-label" class="font-medium text-slate-500 dark:text-slate-400">Microfone desligado</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Centro: Monitor em Tempo Real + Último Comando -->
+        <div class="flex-1 min-w-[200px] max-w-md flex flex-col gap-1">
+          <div class="flex items-center gap-2 text-xs">
+            <span id="last-command-badge" class="hidden px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 font-mono text-[11px] font-semibold shrink-0"></span>
+            <span id="corrections-applied-badge" class="hidden px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[11px] font-semibold shrink-0" title="Correções automáticas aplicadas nesta sessão">0 correções</span>
+            <span id="live-transcript-preview" class="text-slate-500 dark:text-slate-400 italic truncate text-xs">F4 Ditar • F2 Próx. Campo • Ctrl+M Memorizar Correção</span>
+          </div>
+        </div>
+
+        <!-- Direita: Contadores -->
+        <div class="text-right text-[11px] text-slate-500 dark:text-slate-400 leading-tight border-l border-slate-200 dark:border-slate-800 pl-3">
+          <div><strong id="word-count" class="text-slate-700 dark:text-slate-200">0</strong> palavras</div>
+          <div><span id="char-count">0</span> caracteres</div>
+        </div>
+
+      </div>
+    </footer>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- POPOVER / DRAWER DE REFERÊNCIA RÁPIDA DE COMANDOS                       -->
+  <!-- ======================================================================= -->
+  <div id="commands-popover" class="hidden fixed right-4 top-28 z-40 w-80 max-w-[92vw] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Comandos de Voz (pt-BR)</h3>
+      <button id="btn-close-commands" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="p-3 max-h-96 overflow-y-auto space-y-1.5 text-xs">
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"ponto parágrafo"</span><span class="text-slate-500">. + Próx. linha</span></div>
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"parágrafo" / "novo parágrafo"</span><span class="text-slate-500">Quebra + Maiúscula</span></div>
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"nova linha" / "pular linha"</span><span class="text-slate-500">Quebra simples</span></div>
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"vírgula"</span><span class="text-slate-500">, </span></div>
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"ponto final" / "ponto"</span><span class="text-slate-500">. + Maiúscula</span></div>
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"ponto e vírgula"</span><span class="text-slate-500">; </span></div>
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"dois pontos"</span><span class="text-slate-500">: </span></div>
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"interrogação"</span><span class="text-slate-500">? + Maiúscula</span></div>
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"abre parênteses"</span><span class="text-slate-500">(</span></div>
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"fecha parênteses"</span><span class="text-slate-500">)</span></div>
+      <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="font-mono text-blue-600 dark:text-blue-400">"abre aspas" / "fecha aspas"</span><span class="text-slate-500">" ... "</span></div>
+      <div class="flex justify-between py-1"><span class="font-mono text-blue-600 dark:text-blue-400">"próximo campo"</span><span class="text-slate-500">Seleciona [...]</span></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL GENÉRICO (SEM ALERT/CONFIRM)                                      -->
+  <!-- ======================================================================= -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-sm">Título</h3>
+        <button id="modal-close" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 space-y-3 text-sm"></div>
+      <div id="modal-footer" class="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- CONTAINER DE NOTIFICAÇÕES (TOASTS) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ======================================================================= -->
+  <!-- SCRIPT PRINCIPAL                                                        -->
+  <!-- ======================================================================= -->
+  <script>
+    // =========================================================================
+    // 0. MOTOR DE ÍCONES SVG NATIVO (ZERO DEPENDÊNCIA DE CDN EXTERNO)
+    // =========================================================================
+    const SVG_ICONS = {
+      "mic": '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+      "square": '<rect width="18" height="18" x="3" y="3" rx="2"/>',
+      "x": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      "file-text": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+      "zap": '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+      "brain": '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>',
+      "search": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+      "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
+      "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+      "upload": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+      "wand-2": '<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/>',
+      "panel-left": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+      "bookmark-plus": '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><line x1="12" x2="12" y1="7" y2="13"/><line x1="15" x2="9" y1="10" y2="10"/>',
+      "sparkles": '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+      "copy": '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+      "copy-plus": '<line x1="15" x2="15" y1="12" y2="18"/><line x1="12" x2="18" y1="15" y2="15"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+      "printer": '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+      "undo-2": '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+      "trash-2": '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+      "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+      "moon": '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+      "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+      "type": '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>',
+      "book-open": '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+      "pencil": '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+      "arrow-right": '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+      "toggle-right": '<rect width="20" height="12" x="2" y="6" rx="6" ry="6"/><circle cx="16" cy="12" r="2"/>',
+      "toggle-left": '<rect width="20" height="12" x="2" y="6" rx="6" ry="6"/><circle cx="8" cy="12" r="2"/>',
+      "loader-2": '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>'
+    };
+
+    const lucide = {
+      createIcons(opts = {}) {
+        const roots = opts.nodes && opts.nodes.length ? opts.nodes : [document];
+        roots.forEach(root => {
+          const targets = root.matches && root.matches("[data-lucide]")
+            ? [root]
+            : root.querySelectorAll("[data-lucide]");
+          targets.forEach(el => {
+            const name = el.getAttribute("data-lucide");
+            const paths = SVG_ICONS[name];
+            if (paths) {
+              el.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+            }
+          });
+        });
+      }
+    };
+
+    // =========================================================================
+    // 1. DADOS PADRÃO (5 MÁSCARAS DE RADIOLOGIA + MACROS)
+    // =========================================================================
+    const DEFAULT_MASKS = [
+      {
+        id: "mask-rm-joelho",
+        title: "RM DE JOELHO",
+        modality: "RM",
+        content: `RESSONÂNCIA MAGNÉTICA DO JOELHO [DIREITO/ESQUERDO]
+
+TÉCNICA:
+Exame realizado em aparelho de alto campo com sequências multiplanares ponderadas em T1, T2 e DP com saturação de gordura.
+
+ACHADOS:
+Estruturas ósseas com alinhamento e sinal medular preservados, sem evidências de fraturas ou edema ósseo.
+Cartilagem articular dos compartimentos femorotibiais e femoropatelar de espessura e sinal habituais.
+Meniscos medial e lateral com morfologia e intensidade de sinal preservadas, sem sinais de rotura.
+Ligamentos cruzados anterior e posterior, bem como os ligamentos colaterais medial e lateral, íntegros.
+Tendões quadricipital e patelar sem alterações significativas.
+Ausência de derrame articular significativo ou cisto de Baker. [achados adicionais]
+
+OPINIÃO:
+Exame dentro dos limites da normalidade.`
+      },
+      {
+        id: "mask-rm-sacroiliacas",
+        title: "RM DE SACROILÍACAS",
+        modality: "RM",
+        content: `RESSONÂNCIA MAGNÉTICA DAS ARTICULAÇÕES SACROILÍACAS
+
+TÉCNICA:
+Aquisições oblíquas coronais e axiais ponderadas em T1, T2 e STIR direcionadas às articulações sacroilíacas.
+
+ACHADOS:
+Articulações sacroilíacas simétricas, com espaços articulares preservados.
+Ausência de edema da medula óssea subcondral nas sequências sensíveis a líquido (STIR), não se caracterizando sinais de sacroiliíte ativa.
+Superfícies articulares regulares, sem erosões, esclerose subcondral significativa, metaplasia gordurosa ou anquilose.
+Estruturas ligamentares e musculatura paravertebral/glútea sem particularidades. [achados adicionais]
+
+OPINIÃO:
+Ausência de sinais inflamatórios agudos ou estruturais nas articulações sacroilíacas.`
+      },
+      {
+        id: "mask-rm-lombar",
+        title: "RM DE COLUNA LOMBAR",
+        modality: "RM",
+        content: `RESSONÂNCIA MAGNÉTICA DA COLUNA LOMBAR
+
+TÉCNICA:
+Sequências multiplanares ponderadas em T1, T2 e STIR.
+
+ACHADOS:
+Alinhamento vertebral posterior preservado, com lordose lombar fisiológica mantida.
+Corpos vertebrais de altura e sinal medular normais.
+Cono medular em topografia habitual (nível de [T12-L1]), com morfologia e sinal preservados.
+Discos intervertebrais de L1-L2 a L5-S1 com altura e hidratação mantidas, sem abaulamentos ou herniações significativas. [detalhes discais]
+Canal vertebral e forames neurais de amplitude preservada.
+Articulações interfacetárias e musculatura paravertebral sem alterações expressivas.
+
+OPINIÃO:
+Estudo de ressonância magnética da coluna lombar sem alterações significativas.`
+      },
+      {
+        id: "mask-tc-torax",
+        title: "TC DE TÓRAX",
+        modality: "TC",
+        content: `TOMOGRAFIA COMPUTADORIZADA DO TÓRAX
+
+TÉCNICA:
+Exame realizado em aparelho multislice, com aquisições volumétricas [sem/com] a administração intravenosa de meio de contraste iodado.
+
+ACHADOS:
+Parênquima pulmonar com coeficientes de atenuação preservados, sem evidências de consolidações, opacidades em vidro fosco ou nódulos suspeitos.
+Árvore traqueobrônquica pérvia e de calibre normal.
+Ausência de derrame pleural ou pericárdico.
+Estruturas vasculares mediastinais e coração de dimensões habituais.
+Ausência de linfonodomegalias mediastinais ou hilares.
+Arcabouço ósseo torácico e partes moles sem alterações agudas. [achados adicionais]
+
+OPINIÃO:
+Tomografia computadorizada do tórax sem alterações significativas.`
+      },
+      {
+        id: "mask-us-abdome",
+        title: "US DE ABDOME TOTAL",
+        modality: "US",
+        content: `ULTRASSONOGRAFIA DE ABDOME TOTAL
+
+TÉCNICA:
+Exame realizado com transdutor convexo multifrequencial em modo B.
+
+ACHADOS:
+Fígado: Dimensões normais, contornos regulares e ecotextura parenquimatosa homogênea, sem lesões focais. Vias biliares não dilatadas.
+Vesícula biliar: Normodistendida, paredes finas e regulares, sem cálculos.
+Pâncreas: Aspecto ultrassonográfico habitual nos segmentos acessíveis.
+Baço: Dimensões normais e ecotextura homogênea.
+Rins: Tópicos, de dimensões e contornos normais, relação córtico-medular preservada, sem hidronefrose ou cálculos evidentes. [detalhes renais]
+Aorta abdominal: Calibre preservado.
+Bexiga: Boa repleção, paredes finas e conteúdo anecoico.
+Ausência de líquido livre na cavidade abdominal.
+
+OPINIÃO:
+Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
+      }
+    ];
+
+    const DEFAULT_MACROS = [
+      {
+        id: "macro-normal-joelho",
+        trigger: "normal joelho",
+        title: "Joelho Normal",
+        text: "Estruturas ósseas, cartilaginosas, meniscais e ligamentares do joelho sem alterações significativas."
+      },
+      {
+        id: "macro-esteatose",
+        trigger: "esteatose moderada",
+        title: "Esteatose Hepática Moderada",
+        text: "Fígado de dimensões normais, apresentando aumento difuso da ecogenicidade parenquimatosa com atenuação do feixe sonoro posterior, compatível com esteatose hepática moderada."
+      },
+      {
+        id: "macro-cisto-renal",
+        trigger: "cisto renal",
+        title: "Cisto Renal Simples",
+        text: "Imagem cística cortical simples, de paredes finas e conteúdo anecoico homogêneo, medindo cerca de [medida] cm no rim [direito/esquerdo] (Bosniak I)."
+      }
+    ];
+
+    const DEFAULT_CORRECTIONS = [
+      { id: "corr-1", from: "sacro ilíaca", to: "sacroilíaca", caseSensitive: false, enabled: true },
+      { id: "corr-2", from: "sacro ilíacas", to: "sacroilíacas", caseSensitive: false, enabled: true },
+      { id: "corr-3", from: "supra espinhal", to: "supraespinhal", caseSensitive: false, enabled: true },
+      { id: "corr-4", from: "infra espinhal", to: "infraespinhal", caseSensitive: false, enabled: true },
+      { id: "corr-5", from: "sub escapular", to: "subescapular", caseSensitive: false, enabled: true },
+      { id: "corr-6", from: "l4 l5", to: "L4-L5", caseSensitive: false, enabled: true },
+      { id: "corr-7", from: "l5 s1", to: "L5-S1", caseSensitive: false, enabled: true },
+      { id: "corr-8", from: "c5 c6", to: "C5-C6", caseSensitive: false, enabled: true },
+      { id: "corr-9", from: "t2 stir", to: "T2-STIR", caseSensitive: false, enabled: true },
+      { id: "corr-10", from: "fat sat", to: "fat sat", caseSensitive: false, enabled: true },
+      { id: "corr-11", from: "edema medular", to: "edema medular ósseo", caseSensitive: false, enabled: true },
+      { id: "corr-12", from: "milímetros", to: "mm", caseSensitive: false, enabled: true },
+      { id: "corr-13", from: "centímetros", to: "cm", caseSensitive: false, enabled: true }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL E PERSISTÊNCIA
+    // =========================================================================
+    const STORAGE_KEYS = {
+      MASKS: "laudovoz_pro_masks_v2",
+      MACROS: "laudovoz_pro_macros_v2",
+      CORRECTIONS: "laudovoz_pro_corrections_v2",
+      THEME: "laudovoz_pro_theme_v2",
+      MASKS_MIGRATED_V3: "laudovoz_pro_masks_migrated_v3"
+    };
+
+    function loadInitialMasks() {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.MASKS) || "null");
+      if (!saved) return DEFAULT_MASKS;
+      // Atualiza as 5 máscaras padrão para a nova estrutura TÉCNICA / ACHADOS / OPINIÃO, preservando máscaras personalizadas
+      if (!localStorage.getItem(STORAGE_KEYS.MASKS_MIGRATED_V3)) {
+        const defaultIds = new Set(DEFAULT_MASKS.map(m => m.id));
+        const customMasks = saved.filter(m => !defaultIds.has(m.id));
+        const merged = [...customMasks, ...DEFAULT_MASKS];
+        localStorage.setItem(STORAGE_KEYS.MASKS, JSON.stringify(merged));
+        localStorage.setItem(STORAGE_KEYS.MASKS_MIGRATED_V3, "1");
+        return merged;
+      }
+      return saved;
+    }
+
+    const state = {
+      masks: loadInitialMasks(),
+      macros: JSON.parse(localStorage.getItem(STORAGE_KEYS.MACROS) || "null") || DEFAULT_MACROS,
+      corrections: JSON.parse(localStorage.getItem(STORAGE_KEYS.CORRECTIONS) || "null") || DEFAULT_CORRECTIONS,
+      sessionCorrectionsCount: 0,
+      activeModality: "ALL",
+      isRecording: false,
+      recognition: null,
+      // Controle preciso de streaming palavra por palavra no editor
+      interimStart: null,
+      interimLength: 0,
+      interimBaseTextBefore: "",
+      // Controle de composição IME (acentos PT-BR) e histórico Undo
+      isComposing: false,
+      undoStack: [],
+      lastSavedSnapshot: "",
+      // Web Audio API para medidor de voz
+      audioStream: null,
+      audioContext: null,
+      analyser: null,
+      meterRaf: null
+    };
+
+    const els = {
+      sidebar: document.getElementById("sidebar"),
+      sidebarOverlay: document.getElementById("sidebar-overlay"),
+      masksList: document.getElementById("masks-list"),
+      macrosList: document.getElementById("macros-list"),
+      correctionsList: document.getElementById("corrections-list"),
+      correctionsCountBadge: document.getElementById("corrections-count-badge"),
+      correctionsAppliedBadge: document.getElementById("corrections-applied-badge"),
+      corrFrom: document.getElementById("corr-from"),
+      corrTo: document.getElementById("corr-to"),
+      corrCase: document.getElementById("corr-case-sensitive"),
+      corrSearch: document.getElementById("corr-search"),
+      btnMemorizeSel: document.getElementById("btn-memorize-selection"),
+      maskSearch: document.getElementById("mask-search"),
+      examTitle: document.getElementById("exam-title"),
+      editor: document.getElementById("report-editor"),
+      btnMic: document.getElementById("btn-mic"),
+      micIcon: document.getElementById("mic-icon"),
+      micLabel: document.getElementById("mic-label"),
+      statusDot: document.getElementById("status-dot"),
+      statusLabel: document.getElementById("status-label"),
+      livePreview: document.getElementById("live-transcript-preview"),
+      lastCommandBadge: document.getElementById("last-command-badge"),
+      voiceMeter: document.getElementById("voice-meter"),
+      wordCount: document.getElementById("word-count"),
+      charCount: document.getElementById("char-count"),
+      chkDoubleParagraph: document.getElementById("chk-double-paragraph"),
+      commandsPopover: document.getElementById("commands-popover"),
+      modalBackdrop: document.getElementById("modal-backdrop"),
+      modalTitle: document.getElementById("modal-title"),
+      modalBody: document.getElementById("modal-body"),
+      modalFooter: document.getElementById("modal-footer"),
+      toastContainer: document.getElementById("toast-container")
+    };
+
+    function saveStorage() {
+      localStorage.setItem(STORAGE_KEYS.MASKS, JSON.stringify(state.masks));
+      localStorage.setItem(STORAGE_KEYS.MACROS, JSON.stringify(state.macros));
+      localStorage.setItem(STORAGE_KEYS.CORRECTIONS, JSON.stringify(state.corrections));
+    }
+
+    // =========================================================================
+    // 3. MOTOR DE CORREÇÕES COM MEMÓRIA + COMANDOS, PONTUAÇÃO E MAIÚSCULAS
+    // =========================================================================
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    /**
+     * Aplica as regras de correção memorizadas com:
+     * - Ordenação da frase mais longa para a mais curta
+     * - Fronteiras de palavra compatíveis com acentos PT-BR (a-zA-ZÀ-ÿ0-9)
+     * - Preservação inteligente de maiúscula inicial
+     */
+    function applyMemoryCorrections(inputText, { countInSession = false } = {}) {
+      if (!inputText) return { text: inputText, count: 0, lastRule: null };
+      const activeRules = state.corrections
+        .filter(r => r.enabled !== false && r.from && r.from.trim())
+        .sort((a, b) => b.from.length - a.from.length);
+
+      let result = inputText;
+      let totalApplied = 0;
+      let lastRule = null;
+
+      for (const rule of activeRules) {
+        const escaped = escapeRegex(rule.from.trim());
+        const flags = rule.caseSensitive ? "g" : "gi";
+        // Fronteira segura compatível com acentos PT-BR
+        const regex = new RegExp(`(^|[^a-zA-ZÀ-ÿ0-9])(${escaped})(?=[^a-zA-ZÀ-ÿ0-9]|$)`, flags);
+
+        result = result.replace(regex, (match, prefix, matchedWord) => {
+          totalApplied++;
+          lastRule = `${rule.from} → ${rule.to}`;
+          let replacement = rule.to;
+
+          // Preservação inteligente de maiúscula inicial (se não for sigla/capitalização específica)
+          if (!rule.caseSensitive && /^[A-ZÀ-ÖØ-Þ]/.test(matchedWord)) {
+            const hasExplicitUpper = /[A-ZÀ-ÖØ-Þ]/.test(replacement);
+            if (!hasExplicitUpper && replacement.length > 0) {
+              replacement = replacement.charAt(0).toUpperCase() + replacement.slice(1);
+            }
+          }
+          return prefix + replacement;
+        });
+      }
+
+      if (countInSession && totalApplied > 0) {
+        state.sessionCorrectionsCount += totalApplied;
+        els.correctionsAppliedBadge.textContent = `${state.sessionCorrectionsCount} ${state.sessionCorrectionsCount === 1 ? "correção" : "correções"}`;
+        els.correctionsAppliedBadge.classList.remove("hidden");
+      }
+
+      return { text: result, count: totalApplied, lastRule };
+    }
+
+    /**
+     * Normaliza string removendo acentos para comparação segura de comandos.
+     */
+    function stripAccents(str) {
+      return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
+
+    /**
+     * Capitaliza a primeira letra alfabética (incluindo acentuadas) de uma string.
+     */
+    function capitalizeFirstLetter(str) {
+      return str.replace(/^([\s("“]*)([a-zà-öø-ÿ])/, (_, prefix, letter) => prefix + letter.toUpperCase());
+    }
+
+    /**
+     * Verifica se o texto antes do cursor exige que a próxima palavra comece com MAIÚSCULA.
+     */
+    function shouldCapitalizeAfter(textBefore) {
+      if (!textBefore || textBefore.trim().length === 0) return true;
+      // Termina com quebra de linha, ponto final, interrogação ou exclamação (com ou sem espaços depois)
+      if (/(\n|[.?!])\s*$/.test(textBefore)) return true;
+      return false;
+    }
+
+    /**
+     * Verifica se o texto antes do cursor termina com abertura de parêntese ou aspas de abertura.
+     */
+    function endsWithOpeningDelimiter(textBefore) {
+      if (!textBefore) return false;
+      if (/\($/.test(textBefore)) return true;
+      if (/"$/.test(textBefore)) {
+        // Conta aspas no texto antes; se for ímpar, a última é aspa de abertura
+        const quotes = (textBefore.match(/"/g) || []).length;
+        return quotes % 2 === 1;
+      }
+      return false;
+    }
+
+    /**
+     * Processa o texto ditado aplicando comandos de voz, pontuação, espaçamento e maiúsculas.
+     * Retorna { text, trimBeforeCount, lastCommand, action }.
+     */
+    function processMedicalDictation(rawText, textBeforeCursor = "", options = {}) {
+      const { isInterim = false } = options;
+      const paraBreak = els.chkDoubleParagraph.checked ? "\n\n" : "\n";
+      let lastCommand = null;
+
+      let text = (rawText || "").trim();
+      if (!text) return { text: "", trimBeforeCount: 0, lastCommand: null, action: null };
+
+      const normalizedFull = stripAccents(text);
+
+      // 1. Comando de navegação: "próximo campo"
+      if (normalizedFull === "proximo campo") {
+        return { text: "", trimBeforeCount: 0, lastCommand: "próximo campo", action: "NEXT_FIELD" };
+      }
+
+      // 2. Verificar Macros de Voz (apenas quando consolidado ou match exato)
+      for (const macro of state.macros) {
+        const trig = stripAccents(macro.trigger.trim());
+        if (trig && (normalizedFull === trig || normalizedFull === `macro ${trig}`)) {
+          let macroText = macro.text;
+          let needsLeadingSpace = false;
+          if (textBeforeCursor && !/[\s\n(]$/.test(textBeforeCursor) && !endsWithOpeningDelimiter(textBeforeCursor)) {
+            needsLeadingSpace = true;
+          }
+          if (shouldCapitalizeAfter(textBeforeCursor)) {
+            macroText = capitalizeFirstLetter(macroText);
+          }
+          return {
+            text: (needsLeadingSpace ? " " : "") + macroText + " ",
+            trimBeforeCount: 0,
+            lastCommand: `Macro: ${macro.trigger}`,
+            action: null
+          };
+        }
+      }
+
+      // 3. Substituição determinística de comandos de voz (ordem: frases mais longas primeiro)
+      const rules = [
+        { regex: /\bponto\s+(?:e\s+)?par[aá]grafo\b/gi, rep: "«DOT_NL»", cmd: "ponto parágrafo" },
+        { regex: /\bnovo\s+par[aá]grafo\b/gi, rep: "«PARA»", cmd: "parágrafo" },
+        { regex: /\bpar[aá]grafo\b/gi, rep: "«PARA»", cmd: "parágrafo" },
+        { regex: /\b(nova\s+linha|pular\s+linha)\b/gi, rep: "«NL»", cmd: "nova linha" },
+        { regex: /\bponto\s+e\s+v[ií]rgula\b/gi, rep: "«SEMI»", cmd: "ponto e vírgula" },
+        { regex: /\bponto\s+de\s+interroga[cç][aã]o\b/gi, rep: "«QUEST»", cmd: "interrogação" },
+        { regex: /\binterroga[cç][aã]o\b/gi, rep: "«QUEST»", cmd: "interrogação" },
+        { regex: /\bdois\s+pontos\b/gi, rep: "«COLON»", cmd: "dois pontos" },
+        { regex: /\bponto\s+final\b/gi, rep: "«DOT»", cmd: "ponto final" },
+        { regex: /\bv[ií]rgula\b/gi, rep: "«COMMA»", cmd: "vírgula" },
+        { regex: /\babre\s+par[eê]nteses?\b/gi, rep: "«OPEN_PAR»", cmd: "abre parênteses" },
+        { regex: /\bfecha\s+par[eê]nteses?\b/gi, rep: "«CLOSE_PAR»", cmd: "fecha parênteses" },
+        { regex: /\babre\s+aspas\b/gi, rep: "«OPEN_QUOTE»", cmd: "abre aspas" },
+        { regex: /\bfecha\s+aspas\b/gi, rep: "«CLOSE_QUOTE»", cmd: "fecha aspas" }
+      ];
+
+      for (const r of rules) {
+        if (r.regex.test(text)) {
+          lastCommand = r.cmd;
+          text = text.replace(r.regex, r.rep);
+        }
+      }
+
+      // "ponto" isolado (preserva números como "2 ponto 5" -> não substitui se entre dígitos)
+      text = text.replace(/(^|[^\d])\bponto\b(?!\s*\d)/gi, (match, p1) => {
+        lastCommand = "ponto final";
+        return p1 + "«DOT»";
+      });
+
+      // 3.5 Aplicar Regras de Correção com Memória (tempo real: finais e parciais)
+      const corrRes = applyMemoryCorrections(text, { countInSession: !isInterim });
+      text = corrRes.text;
+      if (corrRes.lastRule) {
+        lastCommand = `Correção: ${corrRes.lastRule}`;
+      }
+
+      // 4. Resolver tokens internos para caracteres reais com espaçamento correto
+      text = text
+        .replace(/\s*«DOT_NL»\s*/g, ".\n")
+        .replace(/\s*«PARA»\s*/g, paraBreak)
+        .replace(/\s*«NL»\s*/g, "\n")
+        .replace(/\s*«DOT»\s*/g, ". ")
+        .replace(/\s*«QUEST»\s*/g, "? ")
+        .replace(/\s*«COMMA»\s*/g, ", ")
+        .replace(/\s*«SEMI»\s*/g, "; ")
+        .replace(/\s*«COLON»\s*/g, ": ")
+        .replace(/\s*«OPEN_PAR»\s*/g, " (")
+        .replace(/\s*«CLOSE_PAR»\s*/g, ") ")
+        .replace(/\s*«OPEN_QUOTE»\s*/g, ' "')
+        .replace(/\s*«CLOSE_QUOTE»\s*/g, '" ');
+
+      // Limpar espaços duplicados (preservando quebras de linha)
+      text = text.replace(/[ \t]{2,}/g, " ");
+      // Remover espaço imediatamente antes de pontuação de fechamento dentro do chunk
+      text = text.replace(/ ([.,;:?)])/g, "$1");
+      // Remover espaço logo após abertura de parêntese
+      text = text.replace(/\( /g, "(");
+      // Remover espaço antes de quebra de linha
+      text = text.replace(/[ \t]+\n/g, "\n");
+      // Remover espaço logo após quebra de linha
+      text = text.replace(/\n[ \t]+/g, "\n");
+
+      // 5. Capitalização interna (após \n, ., ?, !)
+      text = text.replace(/(\n|[.?!]\s+)([a-zà-öø-ÿ])/g, (_, sep, ch) => sep + ch.toUpperCase());
+
+      // 6. Integração rigorosa com `textBeforeCursor`
+      let trimBeforeCount = 0;
+
+      // Se o novo trecho começa com pontuação de fechamento ou quebra de linha,
+      // remove espaços sobrando no final do textBeforeCursor
+      const startsWithClosingPunct = /^[.,;:?)\n]/.test(text) || /^"(\s|$|[.,;:?)])/.test(text);
+      if (startsWithClosingPunct) {
+        const trailingSpaces = textBeforeCursor.match(/[ \t]+$/);
+        if (trailingSpaces) {
+          trimBeforeCount = trailingSpaces[0].length;
+        }
+        // Também remove espaço inicial acidental no próprio text
+        text = text.replace(/^[ \t]+/, "");
+      } else {
+        // Trecho começa com palavra, '(' ou '"' de abertura
+        const effectiveBefore = textBeforeCursor;
+        if (shouldCapitalizeAfter(effectiveBefore)) {
+          text = capitalizeFirstLetter(text);
+        }
+
+        // Espaçamento entre textBeforeCursor e text
+        if (effectiveBefore.length > 0) {
+          const endsWithSpaceOrNewline = /[\s\n]$/.test(effectiveBefore);
+          const endsWithOpen = endsWithOpeningDelimiter(effectiveBefore);
+
+          if (endsWithOpen) {
+            // Não colocar espaço após "(" ou '"' de abertura
+            text = text.replace(/^[ \t]+/, "");
+          } else if (!endsWithSpaceOrNewline) {
+            // Ex: textBefore termina com "achado." ou "achado" -> garantir 1 espaço antes
+            if (!/^[ \t]/.test(text)) {
+              text = " " + text;
+            }
+          } else {
+            // textBefore já termina com espaço ou \n -> evitar espaço duplo
+            text = text.replace(/^[ \t]+/, "");
+          }
+        } else {
+          text = text.replace(/^[ \t]+/, "");
+        }
+      }
+
+      // No modo provisório, evitamos espaços finais soltos demais; no final mantemos espaço após pontuação
+      if (isInterim) {
+        text = text.replace(/[ \t]+$/, "");
+      }
+
+      return { text, trimBeforeCount, lastCommand, action: null };
+    }
+
+    // =========================================================================
+    // 4. EDITOR RICO (TÍTULOS EM MAIÚSCULAS + NEGRITO) E MOTOR DE DITADO
+    // =========================================================================
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /**
+     * Identifica se uma linha é o título do exame (primeira linha não vazia)
+     * ou um título de campo do laudo (TÉCNICA, ACHADOS, OPINIÃO).
+     */
+    function isHeadingLine(lineText, lineIndex, firstNonEmptyIndex) {
+      const trimmed = lineText.trim();
+      if (!trimmed) return false;
+      // Nome do exame (primeira linha não vazia do laudo)
+      if (lineIndex === firstNonEmptyIndex && trimmed.length <= 140 && !trimmed.endsWith(".")) {
+        return true;
+      }
+      // Títulos dos campos do corpo do laudo: TÉCNICA, ACHADOS e OPINIÃO
+      if (/^(t[eé]cnica|achados|opini[aã]o)\s*:?\s*$/i.test(trimmed)) {
+        return true;
+      }
+      if (/^(t[eé]cnica|achados|opini[aã]o)\b[^.\n]{0,40}:\s*$/i.test(trimmed)) {
+        return true;
+      }
+      return false;
+    }
+
+    /**
+     * Extrai o texto puro atual do editor contenteditable (linhas separadas por \n).
+     */
+    function getEditorText() {
+      const children = Array.from(els.editor.childNodes);
+      if (children.length === 0) return "";
+      const lines = [];
+      for (const node of children) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          lines.push(node.textContent.replace(/\u200B/g, ""));
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          if (node.tagName === "BR") {
+            lines.push("");
+          } else {
+            lines.push((node.textContent || "").replace(/\u200B/g, ""));
+          }
+        }
+      }
+      return lines.join("\n");
+    }
+
+    /**
+     * Calcula o deslocamento de texto puro (start, end) da seleção atual no editor.
+     */
+    function getEditorSelection() {
+      const sel = window.getSelection();
+      const fullLen = getEditorText().length;
+      if (!sel || sel.rangeCount === 0 || !els.editor.contains(sel.anchorNode)) {
+        return { start: fullLen, end: fullLen };
+      }
+
+      const range = sel.getRangeAt(0);
+      const getOffset = (targetNode, targetOffset) => {
+        const children = Array.from(els.editor.childNodes);
+        if (targetNode === els.editor) {
+          let pos = 0;
+          for (let i = 0; i < Math.min(targetOffset, children.length); i++) {
+            if (i > 0) pos += 1;
+            const ch = children[i];
+            pos += (ch.nodeType === Node.ELEMENT_NODE && ch.tagName === "BR") ? 0 : (ch.textContent || "").length;
+          }
+          return pos;
+        }
+
+        let pos = 0;
+        for (let i = 0; i < children.length; i++) {
+          if (i > 0) pos += 1;
+          const lineNode = children[i];
+          if (lineNode === targetNode) {
+            if (lineNode.nodeType === Node.TEXT_NODE) {
+              return pos + targetOffset;
+            }
+            let inner = 0;
+            for (let j = 0; j < Math.min(targetOffset, lineNode.childNodes.length); j++) {
+              const sub = lineNode.childNodes[j];
+              inner += (sub.nodeType === Node.ELEMENT_NODE && sub.tagName === "BR") ? 0 : (sub.textContent || "").length;
+            }
+            return pos + inner;
+          }
+          if (lineNode.contains && lineNode.contains(targetNode)) {
+            const pre = document.createRange();
+            pre.selectNodeContents(lineNode);
+            pre.setEnd(targetNode, targetOffset);
+            return pos + pre.toString().length;
+          }
+          pos += (lineNode.nodeType === Node.ELEMENT_NODE && lineNode.tagName === "BR") ? 0 : (lineNode.textContent || "").length;
+        }
+        return pos;
+      };
+
+      const start = getOffset(range.startContainer, range.startOffset);
+      const end = getOffset(range.endContainer, range.endOffset);
+      return start <= end ? { start, end } : { start: end, end: start };
+    }
+
+    /**
+     * Posiciona o cursor ou seleção no editor a partir de deslocamentos de texto puro.
+     */
+    function setEditorSelection(start, end = start) {
+      const children = Array.from(els.editor.childNodes);
+      if (children.length === 0) return;
+
+      const findPos = (target) => {
+        let pos = 0;
+        for (let i = 0; i < children.length; i++) {
+          if (i > 0) pos += 1;
+          const lineEl = children[i];
+          const lineLen = (lineEl.textContent || "").length;
+          if (target <= pos + lineLen) {
+            let local = Math.max(0, target - pos);
+            const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT, null);
+            let textNode;
+            while ((textNode = walker.nextNode())) {
+              if (local <= textNode.length) {
+                return { node: textNode, offset: local };
+              }
+              local -= textNode.length;
+            }
+            return { node: lineEl, offset: 0 };
+          }
+          pos += lineLen;
+        }
+        const last = children[children.length - 1];
+        const walker = document.createTreeWalker(last, NodeFilter.SHOW_TEXT, null);
+        let lastText = null;
+        let t;
+        while ((t = walker.nextNode())) lastText = t;
+        if (lastText) return { node: lastText, offset: lastText.length };
+        return { node: last, offset: 0 };
+      };
+
+      const startPos = findPos(Math.max(0, start));
+      const endPos = findPos(Math.max(0, end));
+      const range = document.createRange();
+      range.setStart(startPos.node, startPos.offset);
+      range.setEnd(endPos.node, endPos.offset);
+
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+
+    /**
+     * Renderiza o texto no editor aplicando MAIÚSCULAS e NEGRITO no nome do exame
+     * e nos títulos TÉCNICA, ACHADOS e OPINIÃO.
+     */
+    function renderEditorContent(rawText) {
+      const normalized = (rawText || "").replace(/\r\n?/g, "\n");
+      const lines = normalized.split("\n");
+      const firstNonEmptyIndex = lines.findIndex(l => l.trim().length > 0);
+
+      const html = lines.map((line, idx) => {
+        if (line.length === 0) {
+          return `<div class="report-line"><br></div>`;
+        }
+        if (isHeadingLine(line, idx, firstNonEmptyIndex)) {
+          const upper = line.toUpperCase();
+          return `<div class="report-line report-heading"><strong>${escapeHtml(upper)}</strong></div>`;
+        }
+        return `<div class="report-line">${escapeHtml(line)}</div>`;
+      }).join("");
+
+      els.editor.innerHTML = html;
+      els.editor.dataset.empty = normalized.trim().length === 0 ? "true" : "false";
+      updateWordCount();
+    }
+
+    function pushUndoSnapshot(text, cursorPos) {
+      if (text === state.lastSavedSnapshot) return;
+      state.undoStack.push({ text: state.lastSavedSnapshot, pos: cursorPos });
+      if (state.undoStack.length > 60) state.undoStack.shift();
+      state.lastSavedSnapshot = text;
+    }
+
+    function setEditorText(newText, { saveUndo = true, cursorAt = null } = {}) {
+      const current = getEditorText();
+      if (saveUndo) pushUndoSnapshot(current, getEditorSelection().start);
+      renderEditorContent(newText);
+      const finalText = getEditorText();
+      state.lastSavedSnapshot = finalText;
+      if (cursorAt !== null) {
+        setEditorSelection(cursorAt, cursorAt);
+      }
+    }
+
+    function undoEditor() {
+      if (state.undoStack.length === 0) {
+        showToast("Nada para desfazer.", "info");
+        return;
+      }
+      const snap = state.undoStack.pop();
+      renderEditorContent(snap.text);
+      state.lastSavedSnapshot = getEditorText();
+      els.editor.focus();
+      setEditorSelection(snap.pos, snap.pos);
+    }
+
+    function updateWordCount() {
+      const fullText = getEditorText();
+      const val = fullText.trim();
+      const words = val ? val.split(/\s+/).length : 0;
+      els.wordCount.textContent = words;
+      els.charCount.textContent = fullText.length;
+    }
+
+    function showCommandBadge(cmd) {
+      if (!cmd) return;
+      els.lastCommandBadge.textContent = `[Comando: ${cmd}]`;
+      els.lastCommandBadge.classList.remove("hidden");
+    }
+
+    /**
+     * Aplica texto no editor substituindo [start, end], mantendo títulos em
+     * MAIÚSCULAS + NEGRITO e preservando o scroll.
+     */
+    function replaceEditorRange(start, end, newText, { saveUndo = false } = {}) {
+      const scrollTop = els.editor.parentElement?.parentElement?.scrollTop || 0;
+      const val = getEditorText();
+      if (saveUndo) pushUndoSnapshot(val, start);
+      const updated = val.slice(0, start) + newText + val.slice(end);
+      renderEditorContent(updated);
+      const newCursorPos = start + newText.length;
+      setEditorSelection(newCursorPos, newCursorPos);
+      if (saveUndo) state.lastSavedSnapshot = getEditorText();
+      if (els.editor.parentElement?.parentElement) {
+        els.editor.parentElement.parentElement.scrollTop = scrollTop;
+      }
+    }
+
+    // Controle de IME (acentos PT-BR), Enter, Paste e formatação automática ao digitar
+    els.editor.addEventListener("compositionstart", () => { state.isComposing = true; });
+    els.editor.addEventListener("compositionend", () => {
+      state.isComposing = false;
+      const sel = getEditorSelection();
+      renderEditorContent(getEditorText());
+      setEditorSelection(sel.start, sel.end);
+    });
+
+    els.editor.addEventListener("mousedown", () => {
+      state.interimStart = null;
+      state.interimLength = 0;
+    });
+
+    els.editor.addEventListener("keydown", (e) => {
+      if (e.key !== "F2" && e.key !== "F4") {
+        state.interimStart = null;
+        state.interimLength = 0;
+      }
+      // Ctrl+Z customizado para o editor rico
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undoEditor();
+        return;
+      }
+      // Enter controlado para garantir quebra limpa sem herdar negrito para o parágrafo abaixo
+      if (e.key === "Enter" && !state.isComposing) {
+        e.preventDefault();
+        const sel = getEditorSelection();
+        replaceEditorRange(sel.start, sel.end, "\n", { saveUndo: true });
+      }
+    });
+
+    els.editor.addEventListener("paste", (e) => {
+      e.preventDefault();
+      const pasted = (e.clipboardData || window.clipboardData).getData("text/plain");
+      if (!pasted) return;
+      const sel = getEditorSelection();
+      replaceEditorRange(sel.start, sel.end, pasted, { saveUndo: true });
+    });
+
+    let inputUndoTimer = null;
+    els.editor.addEventListener("input", () => {
+      if (state.isComposing) {
+        updateWordCount();
+        return;
+      }
+      const sel = getEditorSelection();
+      const text = getEditorText();
+      renderEditorContent(text);
+      setEditorSelection(sel.start, sel.end);
+
+      clearTimeout(inputUndoTimer);
+      inputUndoTimer = setTimeout(() => {
+        pushUndoSnapshot(getEditorText(), sel.start);
+      }, 600);
+    });
+
+    function setMicUI(recording) {
+      if (recording) {
+        els.btnMic.classList.remove("bg-blue-600", "hover:bg-blue-500", "shadow-blue-600/25");
+        els.btnMic.classList.add("bg-red-600", "hover:bg-red-500", "shadow-red-600/30", "mic-recording");
+        els.micLabel.textContent = "Pausar Ditado";
+        els.micIcon.setAttribute("data-lucide", "square");
+        els.statusDot.className = "w-2 h-2 rounded-full bg-red-500 animate-pulse";
+        els.statusLabel.textContent = "Ouvindo em tempo real (pt-BR)";
+      } else {
+        els.btnMic.classList.add("bg-blue-600", "hover:bg-blue-500", "shadow-blue-600/25");
+        els.btnMic.classList.remove("bg-red-600", "hover:bg-red-500", "shadow-red-600/30", "mic-recording");
+        els.micLabel.textContent = "Gravar Ditado";
+        els.micIcon.setAttribute("data-lucide", "mic");
+        els.statusDot.className = "w-2 h-2 rounded-full bg-slate-400";
+        els.statusLabel.textContent = "Microfone desligado";
+      }
+      lucide.createIcons({ nodes: [els.btnMic] });
+    }
+
+    async function startVoiceMeter() {
+      try {
+        state.audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = state.audioContext.createMediaStreamSource(state.audioStream);
+        state.analyser = state.audioContext.createAnalyser();
+        state.analyser.fftSize = 64;
+        source.connect(state.analyser);
+
+        const canvas = els.voiceMeter;
+        const ctx = canvas.getContext("2d");
+        const data = new Uint8Array(state.analyser.frequencyBinCount);
+
+        function draw() {
+          state.meterRaf = requestAnimationFrame(draw);
+          state.analyser.getByteFrequencyData(data);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          const bars = 14;
+          const bw = (canvas.width / bars) - 2;
+          for (let i = 0; i < bars; i++) {
+            const v = data[i + 1] || 0;
+            const h = Math.max(3, (v / 255) * canvas.height);
+            ctx.fillStyle = v > 140 ? "#ef4444" : "#3b82f6";
+            ctx.beginPath();
+            ctx.roundRect(i * (bw + 2), (canvas.height - h) / 2, bw, h, 2);
+            ctx.fill();
+          }
+        }
+        draw();
+      } catch (err) {
+        // Segue sem medidor visual se o stream não puder ser duplicado
+      }
+    }
+
+    function stopVoiceMeter() {
+      if (state.meterRaf) cancelAnimationFrame(state.meterRaf);
+      if (state.audioContext) {
+        state.audioContext.close().catch(() => {});
+        state.audioContext = null;
+      }
+      if (state.audioStream) {
+        state.audioStream.getTracks().forEach(t => t.stop());
+        state.audioStream = null;
+      }
+      const ctx = els.voiceMeter.getContext("2d");
+      ctx.clearRect(0, 0, els.voiceMeter.width, els.voiceMeter.height);
+    }
+
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast("Seu navegador não suporta Web Speech API. Use Chrome ou Edge.", "error");
+        return null;
+      }
+
+      const rec = new SpeechRecognition();
+      rec.lang = "pt-BR";
+      rec.continuous = true;
+      rec.interimResults = true;
+
+      rec.onstart = () => {
+        state.isRecording = true;
+        setMicUI(true);
+      };
+
+      rec.onresult = (event) => {
+        let finalTranscript = "";
+        let interimTranscript = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          if (res.isFinal) {
+            finalTranscript += res[0].transcript;
+          } else {
+            interimTranscript += res[0].transcript;
+          }
+        }
+
+        // Atualiza monitor inferior
+        const previewStr = (finalTranscript || interimTranscript).trim();
+        if (previewStr) {
+          els.livePreview.textContent = previewStr;
+        }
+
+        // 1. Se houver trecho FINAL, consolida exatamente no intervalo provisório
+        if (finalTranscript) {
+          // Define início se ainda não havia bloco provisório aberto
+          if (state.interimStart === null) {
+            // Se houver seleção ativa (ex: campo [...] selecionado), substitui a seleção!
+            const sel = getEditorSelection();
+            state.interimStart = sel.start;
+            state.interimLength = sel.end - sel.start;
+          }
+
+          const baseStart = state.interimStart;
+          const baseEnd = state.interimStart + state.interimLength;
+          const textBefore = getEditorText().slice(0, baseStart);
+
+          const processed = processMedicalDictation(finalTranscript, textBefore, { isInterim: false });
+          if (processed.lastCommand) showCommandBadge(processed.lastCommand);
+
+          if (processed.action === "NEXT_FIELD") {
+            // Remove texto provisório se houver e pula para o próximo campo [...]
+            replaceEditorRange(baseStart, baseEnd, "", { saveUndo: true });
+            state.interimStart = null;
+            state.interimLength = 0;
+            selectNextBracketField(false);
+            return;
+          }
+
+          const actualStart = Math.max(0, baseStart - processed.trimBeforeCount);
+          replaceEditorRange(actualStart, baseEnd, processed.text, { saveUndo: true });
+
+          // Reseta âncora provisória para o próximo bloco
+          state.interimStart = null;
+          state.interimLength = 0;
+        }
+
+        // 2. Se houver trecho PROVISÓRIO, atualiza em tempo real palavra por palavra
+        if (interimTranscript) {
+          if (state.interimStart === null) {
+            const sel = getEditorSelection();
+            state.interimStart = sel.start;
+            state.interimLength = sel.end - sel.start;
+          }
+
+          const baseStart = state.interimStart;
+          const baseEnd = state.interimStart + state.interimLength;
+          const textBefore = getEditorText().slice(0, baseStart);
+
+          const processed = processMedicalDictation(interimTranscript, textBefore, { isInterim: true });
+          if (processed.lastCommand) showCommandBadge(processed.lastCommand);
+
+          if (processed.action === "NEXT_FIELD") {
+            return;
+          }
+
+          const actualStart = Math.max(0, baseStart - processed.trimBeforeCount);
+          replaceEditorRange(actualStart, baseEnd, processed.text, { saveUndo: false });
+
+          // Atualiza o intervalo provisório para a próxima atualização de streaming
+          state.interimStart = actualStart;
+          state.interimLength = processed.text.length;
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          showToast("Permissão de microfone negada.", "error");
+          stopDictation();
+        } else if (event.error !== "no-speech" && event.error !== "aborted") {
+          console.warn("SpeechRecognition error:", event.error);
+        }
+      };
+
+      rec.onend = () => {
+        // Reinicia automaticamente se o microfone ainda estiver ligado (trata silêncios prolongados)
+        if (state.isRecording) {
+          state.interimStart = null;
+          state.interimLength = 0;
+          setTimeout(() => {
+            if (state.isRecording) {
+              try { rec.start(); } catch (e) {}
+            }
+          }, 150);
+        }
+      };
+
+      return rec;
+    }
+
+    async function startDictation() {
+      if (!state.recognition) {
+        state.recognition = initSpeechRecognition();
+        if (!state.recognition) return;
+      }
+      state.isRecording = true;
+      state.interimStart = null;
+      state.interimLength = 0;
+      els.editor.focus();
+      setMicUI(true);
+      startVoiceMeter();
+      try {
+        state.recognition.start();
+      } catch (e) {
+        // Já iniciado
+      }
+    }
+
+    function stopDictation() {
+      state.isRecording = false;
+      state.interimStart = null;
+      state.interimLength = 0;
+      if (state.recognition) {
+        try { state.recognition.stop(); } catch (e) {}
+      }
+      stopVoiceMeter();
+      setMicUI(false);
+    }
+
+    function toggleDictation() {
+      if (state.isRecording) stopDictation();
+      else startDictation();
+    }
+
+    els.btnMic.addEventListener("click", toggleDictation);
+
+    // =========================================================================
+    // 5. NAVEGAÇÃO DE CAMPOS [...] (F2, TAB, ALT+SETAS)
+    // =========================================================================
+    function selectNextBracketField(reverse = false) {
+      const val = getEditorText();
+      const regex = /\[[^\]]+\]/g;
+      const matches = [];
+      let m;
+      while ((m = regex.exec(val)) !== null) {
+        matches.push({ start: m.index, end: m.index + m[0].length });
+      }
+      if (matches.length === 0) {
+        showToast("Nenhum campo [...] encontrado no laudo.", "info");
+        return false;
+      }
+
+      const sel = getEditorSelection();
+      const curStart = sel.start;
+      const curEnd = sel.end;
+      let target = null;
+
+      if (!reverse) {
+        target = matches.find(x => x.start >= curEnd) || matches[0];
+      } else {
+        for (let i = matches.length - 1; i >= 0; i--) {
+          if (matches[i].end <= curStart) {
+            target = matches[i];
+            break;
+          }
+        }
+        if (!target) target = matches[matches.length - 1];
+      }
+
+      els.editor.focus();
+      setEditorSelection(target.start, target.end);
+      state.interimStart = null;
+      state.interimLength = 0;
+      return true;
+    }
+
+    document.getElementById("btn-next-field").addEventListener("click", () => selectNextBracketField(false));
+    document.getElementById("btn-prev-field").addEventListener("click", () => selectNextBracketField(true));
+
+    // Atalhos globais de teclado
+    document.addEventListener("keydown", (e) => {
+      // Ctrl + Espaço ou F4 -> Gravar/Pausar Microfone
+      if ((e.ctrlKey && e.code === "Space") || e.key === "F4") {
+        e.preventDefault();
+        toggleDictation();
+        return;
+      }
+      // Ctrl + M -> Memorizar Correção para seleção atual
+      if (e.ctrlKey && e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        const sel = getSelectedEditorText();
+        openMemorizeModal(sel);
+        return;
+      }
+      // F2 -> Próximo campo [...] (Shift+F2 para anterior)
+      if (e.key === "F2") {
+        e.preventDefault();
+        selectNextBracketField(e.shiftKey);
+        return;
+      }
+      // Alt + Setas -> Navegar entre campos [...]
+      if (e.altKey && e.key === "ArrowRight") {
+        e.preventDefault();
+        selectNextBracketField(false);
+        return;
+      }
+      if (e.altKey && e.key === "ArrowLeft") {
+        e.preventDefault();
+        selectNextBracketField(true);
+        return;
+      }
+      // Tab no editor -> pula para próximo campo [...] se houver
+      if (e.key === "Tab" && document.activeElement === els.editor && /\[[^\]]+\]/.test(getEditorText())) {
+        e.preventDefault();
+        selectNextBracketField(e.shiftKey);
+      }
+    });
+
+    // =========================================================================
+    // 6. GERENCIADOR COMPLETO DE MÁSCARAS
+    // =========================================================================
+    function renderMasks() {
+      const q = (els.maskSearch.value || "").toLowerCase().trim();
+      const filtered = state.masks.filter(m => {
+        const matchMod = state.activeModality === "ALL" || (m.modality || "OUTROS").toUpperCase() === state.activeModality;
+        const matchQ = !q || m.title.toLowerCase().includes(q) || (m.modality || "").toLowerCase().includes(q) || m.content.toLowerCase().includes(q);
+        return matchMod && matchQ;
+      });
+
+      if (filtered.length === 0) {
+        els.masksList.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">Nenhuma máscara encontrada.</p>`;
+        return;
+      }
+
+      const modColors = {
+        RM: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/25",
+        TC: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
+        US: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25",
+        RX: "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/25",
+        OUTROS: "bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/25"
+      };
+
+      els.masksList.innerHTML = filtered.map(m => {
+        const mod = (m.modality || "OUTROS").toUpperCase();
+        const badgeClass = modColors[mod] || modColors.OUTROS;
+        return `
+          <div class="mask-card group p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-blue-50/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/70 transition-all cursor-pointer" data-id="${m.id}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold shrink-0 ${badgeClass}">${mod}</span>
+                  <h4 class="text-xs font-semibold truncate">${m.title}</h4>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">${m.content.replace(/\n+/g, " ")}</p>
+              </div>
+              <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                <button class="btn-dup-mask p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-emerald-500" data-id="${m.id}" title="Duplicar">
+                  <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
+                </button>
+                <button class="btn-edit-mask p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-blue-500" data-id="${m.id}" title="Editar">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button class="btn-del-mask p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-500" data-id="${m.id}" title="Excluir">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      lucide.createIcons({ nodes: [els.masksList] });
+
+      els.masksList.querySelectorAll(".mask-card").forEach(card => {
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button")) return;
+          const mask = state.masks.find(x => x.id === card.dataset.id);
+          if (mask) {
+            els.examTitle.value = mask.title.toUpperCase();
+            setEditorText(mask.content, { saveUndo: true, cursorAt: 0 });
+            state.interimStart = null;
+            state.interimLength = 0;
+            els.editor.focus();
+            if (window.innerWidth < 768) toggleMobileSidebar(false);
+            showToast(`Máscara "${mask.title}" carregada.`, "info");
+          }
+        });
+      });
+
+      els.masksList.querySelectorAll(".btn-dup-mask").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const m = state.masks.find(x => x.id === btn.dataset.id);
+          if (m) {
+            state.masks.unshift({
+              id: "mask-" + Date.now(),
+              title: `${m.title} (Cópia)`,
+              modality: m.modality,
+              content: m.content
+            });
+            saveStorage();
+            renderMasks();
+            showToast("Máscara duplicada.", "success");
+          }
+        });
+      });
+
+      els.masksList.querySelectorAll(".btn-edit-mask").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const m = state.masks.find(x => x.id === btn.dataset.id);
+          if (m) openMaskModal(m);
+        });
+      });
+
+      els.masksList.querySelectorAll(".btn-del-mask").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const m = state.masks.find(x => x.id === btn.dataset.id);
+          if (!m) return;
+          openModal({
+            title: "Excluir Máscara",
+            bodyHTML: `<p class="text-slate-600 dark:text-slate-300">Deseja realmente excluir a máscara <strong>${m.title}</strong>?</p>`,
+            buttons: [
+              { label: "Cancelar" },
+              {
+                label: "Excluir",
+                className: "px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500",
+                onClick: () => {
+                  state.masks = state.masks.filter(x => x.id !== m.id);
+                  saveStorage();
+                  renderMasks();
+                  showToast("Máscara excluída.", "info");
+                }
+              }
+            ]
+          });
+        });
+      });
+    }
+
+    function openMaskModal(existing = null, prefill = null) {
+      const titleVal = existing ? existing.title : (prefill?.title || "");
+      const modVal = existing ? existing.modality : (prefill?.modality || "RM");
+      const contentVal = existing ? existing.content : (prefill?.content || "");
+
+      openModal({
+        title: existing ? "Editar Máscara de Laudo" : "Nova Máscara de Laudo",
+        bodyHTML: `
+          <div class="space-y-3">
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold mb-1">Nome da Máscara</label>
+                <input id="mask-mod-title" type="text" value="${titleVal.replace(/"/g, "&quot;")}" placeholder="Ex: RM de Ombro" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Modalidade</label>
+                <select id="mask-mod-type" class="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500">
+                  <option value="RM" ${modVal === "RM" ? "selected" : ""}>RM</option>
+                  <option value="TC" ${modVal === "TC" ? "selected" : ""}>TC</option>
+                  <option value="US" ${modVal === "US" ? "selected" : ""}>US</option>
+                  <option value="RX" ${modVal === "RX" ? "selected" : ""}>RX</option>
+                  <option value="OUTROS" ${modVal === "OUTROS" ? "selected" : ""}>OUTROS</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Texto da Máscara (use [campo] para navegação com F2)</label>
+              <textarea id="mask-mod-content" rows="9" placeholder="Conteúdo do laudo padrão..." class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:border-blue-500">${contentVal}</textarea>
+            </div>
+          </div>
+        `,
+        buttons: [
+          { label: "Cancelar" },
+          {
+            label: "Salvar Máscara",
+            className: "px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500",
+            close: false,
+            onClick: () => {
+              const title = document.getElementById("mask-mod-title").value.trim();
+              const modality = document.getElementById("mask-mod-type").value;
+              const content = document.getElementById("mask-mod-content").value.trim();
+              if (!title || !content) {
+                showToast("Preencha o nome e o conteúdo da máscara.", "warning");
+                return;
+              }
+              if (existing) {
+                existing.title = title;
+                existing.modality = modality;
+                existing.content = content;
+              } else {
+                state.masks.unshift({ id: "mask-" + Date.now(), title, modality, content });
+              }
+              saveStorage();
+              renderMasks();
+              closeModal();
+              showToast(`Máscara "${title}" salva!`, "success");
+            }
+          }
+        ]
+      });
+    }
+
+    document.getElementById("btn-new-mask").addEventListener("click", () => openMaskModal());
+    document.getElementById("btn-save-as-mask").addEventListener("click", () => {
+      const content = getEditorText().trim();
+      if (!content) {
+        showToast("O editor está vazio para salvar como máscara.", "warning");
+        return;
+      }
+      openMaskModal(null, { title: els.examTitle.value.trim().toUpperCase() || "NOVA MÁSCARA", content });
+    });
+
+    // Exportar / Importar JSON (Backup Completo: Máscaras, Macros e Correções)
+    document.getElementById("btn-export-masks").addEventListener("click", () => {
+      const backup = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        masks: state.masks,
+        macros: state.macros,
+        corrections: state.corrections
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `laudovoz_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup completo (Máscaras, Macros e Correções) exportado!", "success");
+    });
+
+    const importInput = document.getElementById("import-file-input");
+    document.getElementById("btn-import-masks").addEventListener("click", () => importInput.click());
+    importInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (Array.isArray(imported)) {
+            const valid = imported.filter(m => m.title && m.content).map(m => ({
+              id: m.id || ("mask-" + Date.now() + Math.random()),
+              title: m.title,
+              modality: m.modality || "OUTROS",
+              content: m.content
+            }));
+            state.masks = [...valid, ...state.masks];
+            showToast(`${valid.length} máscara(s) importada(s)!`, "success");
+          } else if (imported && typeof imported === "object") {
+            if (Array.isArray(imported.masks)) state.masks = imported.masks;
+            if (Array.isArray(imported.macros)) state.macros = imported.macros;
+            if (Array.isArray(imported.corrections)) state.corrections = imported.corrections;
+            showToast("Backup completo importado com sucesso!", "success");
+          } else {
+            throw new Error("Formato inválido");
+          }
+          saveStorage();
+          renderMasks();
+          renderMacros();
+          renderCorrections();
+        } catch (err) {
+          showToast("Arquivo JSON inválido.", "error");
+        }
+        importInput.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    // =========================================================================
+    // 7.5 FERRAMENTA DE CORREÇÃO COM MEMÓRIA (CRUD + MODAL CTRL+M + JSON)
+    // =========================================================================
+    function getSelectedEditorText() {
+      const sel = getEditorSelection();
+      if (sel.start === sel.end) return "";
+      return getEditorText().slice(sel.start, sel.end).trim();
+    }
+
+    // Destaca o botão "Memorizar Correção" quando há texto selecionado no editor
+    function updateSelectionButtonState() {
+      const hasSel = getSelectedEditorText().length > 0;
+      if (hasSel) {
+        els.btnMemorizeSel.classList.add("ring-2", "ring-amber-400", "bg-amber-500", "text-slate-950");
+        els.btnMemorizeSel.classList.remove("bg-amber-500/15", "text-amber-700", "dark:text-amber-300");
+      } else {
+        els.btnMemorizeSel.classList.remove("ring-2", "ring-amber-400", "bg-amber-500", "text-slate-950");
+        els.btnMemorizeSel.classList.add("bg-amber-500/15", "text-amber-700", "dark:text-amber-300");
+      }
+    }
+
+    document.addEventListener("selectionchange", updateSelectionButtonState);
+    els.editor.addEventListener("mouseup", updateSelectionButtonState);
+    els.editor.addEventListener("keyup", updateSelectionButtonState);
+
+    function renderCorrections() {
+      const activeCount = state.corrections.filter(r => r.enabled !== false).length;
+      els.correctionsCountBadge.textContent = activeCount;
+
+      const q = (els.corrSearch.value || "").toLowerCase().trim();
+      const filtered = state.corrections.filter(r =>
+        !q || r.from.toLowerCase().includes(q) || r.to.toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        els.correctionsList.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">Nenhuma correção encontrada.</p>`;
+        return;
+      }
+
+      els.correctionsList.innerHTML = filtered.map(r => {
+        const enabled = r.enabled !== false;
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 transition-all ${enabled ? "" : "opacity-50"}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap text-xs">
+                  <span class="font-mono text-rose-600 dark:text-rose-400 line-through">${r.from}</span>
+                  <i data-lucide="arrow-right" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                  <span class="font-semibold text-emerald-600 dark:text-emerald-400">${r.to}</span>
+                </div>
+                ${r.caseSensitive ? `<span class="inline-block mt-1 px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[10px] text-slate-500 dark:text-slate-300">Aa exato</span>` : ""}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button class="btn-toggle-corr p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 ${enabled ? "text-emerald-500" : "text-slate-400"}" data-id="${r.id}" title="${enabled ? "Desativar" : "Ativar"}">
+                  <i data-lucide="${enabled ? "toggle-right" : "toggle-left"}" class="w-4 h-4"></i>
+                </button>
+                <button class="btn-edit-corr p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-amber-500" data-id="${r.id}" title="Editar">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button class="btn-del-corr p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-500" data-id="${r.id}" title="Excluir">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      lucide.createIcons({ nodes: [els.correctionsList] });
+
+      els.correctionsList.querySelectorAll(".btn-toggle-corr").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const rule = state.corrections.find(x => x.id === btn.dataset.id);
+          if (rule) {
+            rule.enabled = rule.enabled === false ? true : false;
+            saveStorage();
+            renderCorrections();
+          }
+        });
+      });
+
+      els.correctionsList.querySelectorAll(".btn-edit-corr").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const rule = state.corrections.find(x => x.id === btn.dataset.id);
+          if (rule) openMemorizeModal(rule.from, rule);
+        });
+      });
+
+      els.correctionsList.querySelectorAll(".btn-del-corr").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.corrections = state.corrections.filter(x => x.id !== btn.dataset.id);
+          saveStorage();
+          renderCorrections();
+          showToast("Correção removida.", "info");
+        });
+      });
+    }
+
+    function openMemorizeModal(prefillFrom = "", existingRule = null) {
+      openModal({
+        title: existingRule ? "Editar Correção Memorizada" : "Memorizar Correção (Ctrl+M)",
+        bodyHTML: `
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Quando entender:</label>
+              <input id="mod-corr-from" type="text" value="${(existingRule ? existingRule.from : prefillFrom).replace(/"/g, "&quot;")}" placeholder="Ex: sacro ilíaca" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Transcreva:</label>
+              <input id="mod-corr-to" type="text" value="${existingRule ? existingRule.to.replace(/"/g, "&quot;") : ""}" placeholder="Ex: sacroilíaca" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="space-y-2 pt-1">
+              <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input id="mod-corr-case" type="checkbox" ${existingRule?.caseSensitive ? "checked" : ""} class="w-3.5 h-3.5 rounded text-amber-500" />
+                <span>Diferenciar maiúsculas/minúsculas</span>
+              </label>
+              ${!existingRule ? `
+              <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input id="mod-corr-replace-all" type="checkbox" checked class="w-3.5 h-3.5 rounded text-amber-500" />
+                <span>Substituir todas as ocorrências no laudo atual</span>
+              </label>` : ""}
+            </div>
+          </div>
+        `,
+        buttons: [
+          { label: "Cancelar" },
+          {
+            label: "Memorizar",
+            className: "px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400",
+            close: false,
+            onClick: () => {
+              const from = document.getElementById("mod-corr-from").value.trim();
+              const to = document.getElementById("mod-corr-to").value.trim();
+              const caseSensitive = document.getElementById("mod-corr-case").checked;
+              const replaceAllEl = document.getElementById("mod-corr-replace-all");
+              const replaceAll = replaceAllEl ? replaceAllEl.checked : false;
+
+              if (!from || !to) {
+                showToast("Preencha os campos 'Quando entender' e 'Transcreva'.", "warning");
+                return;
+              }
+
+              if (existingRule) {
+                existingRule.from = from;
+                existingRule.to = to;
+                existingRule.caseSensitive = caseSensitive;
+              } else {
+                const dup = state.corrections.find(r => r.from.toLowerCase() === from.toLowerCase());
+                if (dup) {
+                  dup.to = to;
+                  dup.caseSensitive = caseSensitive;
+                  dup.enabled = true;
+                } else {
+                  state.corrections.unshift({ id: "corr-" + Date.now(), from, to, caseSensitive, enabled: true });
+                }
+              }
+
+              saveStorage();
+              renderCorrections();
+
+              if (replaceAll && getEditorText()) {
+                const res = applyMemoryCorrections(getEditorText(), { countInSession: true });
+                setEditorText(res.text, { saveUndo: true });
+                showToast(`Correção memorizada e aplicada (${res.count} substituição(ões))!`, "success");
+              } else {
+                showToast(`Correção "${from} → ${to}" memorizada!`, "success");
+              }
+
+              closeModal();
+              updateSelectionButtonState();
+            }
+          }
+        ]
+      });
+
+      // Foca automaticamente no campo "Transcreva:" se "Quando entender:" já veio preenchido
+      setTimeout(() => {
+        const target = prefillFrom ? document.getElementById("mod-corr-to") : document.getElementById("mod-corr-from");
+        if (target) target.focus();
+      }, 40);
+    }
+
+    els.btnMemorizeSel.addEventListener("click", () => {
+      openMemorizeModal(getSelectedEditorText());
+    });
+
+    document.getElementById("btn-add-correction").addEventListener("click", () => {
+      const from = els.corrFrom.value.trim();
+      const to = els.corrTo.value.trim();
+      const caseSensitive = els.corrCase.checked;
+      if (!from || !to) {
+        showToast("Preencha 'Quando entender' e 'Transcreva'.", "warning");
+        return;
+      }
+      state.corrections.unshift({ id: "corr-" + Date.now(), from, to, caseSensitive, enabled: true });
+      els.corrFrom.value = "";
+      els.corrTo.value = "";
+      els.corrCase.checked = false;
+      saveStorage();
+      renderCorrections();
+      showToast(`Memorizado: "${from}" → "${to}"`, "success");
+    });
+
+    els.corrSearch.addEventListener("input", renderCorrections);
+
+    document.getElementById("btn-apply-corrections").addEventListener("click", () => {
+      const currentVal = getEditorText();
+      if (!currentVal.trim()) {
+        showToast("O editor está vazio.", "warning");
+        return;
+      }
+      const res = applyMemoryCorrections(currentVal, { countInSession: true });
+      if (res.count > 0) {
+        setEditorText(res.text, { saveUndo: true });
+        showToast(`${res.count} correção(ões) aplicada(s) ao laudo!`, "success");
+      } else {
+        showToast("Nenhuma ocorrência encontrada para corrigir.", "info");
+      }
+    });
+
+    // Exportar / Importar apenas Correções
+    document.getElementById("btn-export-corrections").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state.corrections, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `laudovoz_correcoes_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Dicionário de correções exportado!", "success");
+    });
+
+    const importCorrInput = document.getElementById("import-corrections-input");
+    document.getElementById("btn-import-corrections").addEventListener("click", () => importCorrInput.click());
+    importCorrInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          const list = Array.isArray(imported) ? imported : imported?.corrections;
+          if (!Array.isArray(list)) throw new Error("Formato inválido");
+          const valid = list.filter(r => r.from && r.to).map(r => ({
+            id: r.id || ("corr-" + Date.now() + Math.random()),
+            from: r.from,
+            to: r.to,
+            caseSensitive: !!r.caseSensitive,
+            enabled: r.enabled !== false
+          }));
+          state.corrections = [...valid, ...state.corrections];
+          saveStorage();
+          renderCorrections();
+          showToast(`${valid.length} correção(ões) importada(s)!`, "success");
+        } catch (err) {
+          showToast("Arquivo JSON de correções inválido.", "error");
+        }
+        importCorrInput.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    // =========================================================================
+    // 7. GERENCIADOR DE MACROS DE VOZ (AUTOTEXTOS)
+    // =========================================================================
+    function renderMacros() {
+      if (state.macros.length === 0) {
+        els.macrosList.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">Nenhuma macro cadastrada.</p>`;
+        return;
+      }
+      els.macrosList.innerHTML = state.macros.map(m => `
+        <div class="macro-card group p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-blue-50/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/70 transition-all cursor-pointer" data-id="${m.id}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-400 font-mono text-[11px] font-semibold">"${m.trigger}"</span>
+            <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button class="btn-edit-macro p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-blue-500" data-id="${m.id}"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button class="btn-del-macro p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-500" data-id="${m.id}"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-1.5">${m.text}</p>
+        </div>
+      `).join("");
+
+      lucide.createIcons({ nodes: [els.macrosList] });
+
+      els.macrosList.querySelectorAll(".macro-card").forEach(card => {
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button")) return;
+          const macro = state.macros.find(x => x.id === card.dataset.id);
+          if (macro) {
+            const sel = getEditorSelection();
+            replaceEditorRange(sel.start, sel.end, macro.text + " ", { saveUndo: true });
+            els.editor.focus();
+            showToast(`Macro "${macro.trigger}" inserida.`, "success");
+          }
+        });
+      });
+
+      els.macrosList.querySelectorAll(".btn-edit-macro").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const m = state.macros.find(x => x.id === btn.dataset.id);
+          if (m) openMacroModal(m);
+        });
+      });
+
+      els.macrosList.querySelectorAll(".btn-del-macro").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.macros = state.macros.filter(x => x.id !== btn.dataset.id);
+          saveStorage();
+          renderMacros();
+          showToast("Macro removida.", "info");
+        });
+      });
+    }
+
+    function openMacroModal(existing = null) {
+      openModal({
+        title: existing ? "Editar Macro de Voz" : "Nova Macro de Voz",
+        bodyHTML: `
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Gatilho Falado</label>
+              <input id="mac-trigger" type="text" value="${existing ? existing.trigger : ""}" placeholder="Ex: normal joelho" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Texto Expandido</label>
+              <textarea id="mac-text" rows="4" placeholder="Frase completa que será inserida..." class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500">${existing ? existing.text : ""}</textarea>
+            </div>
+          </div>
+        `,
+        buttons: [
+          { label: "Cancelar" },
+          {
+            label: "Salvar Macro",
+            className: "px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500",
+            close: false,
+            onClick: () => {
+              const trigger = document.getElementById("mac-trigger").value.trim().toLowerCase();
+              const text = document.getElementById("mac-text").value.trim();
+              if (!trigger || !text) {
+                showToast("Preencha o gatilho e o texto.", "warning");
+                return;
+              }
+              if (existing) {
+                existing.trigger = trigger;
+                existing.text = text;
+              } else {
+                state.macros.unshift({ id: "macro-" + Date.now(), trigger, title: trigger, text });
+              }
+              saveStorage();
+              renderMacros();
+              closeModal();
+              showToast("Macro salva!", "success");
+            }
+          }
+        ]
+      });
+    }
+
+    document.getElementById("btn-new-macro").addEventListener("click", () => openMacroModal());
+
+    // =========================================================================
+    // 8. REFINAR COM IA (OPCIONAL SOB DEMANDA — GEMINI API)
+    // =========================================================================
+    async function refineWithGemini() {
+      const currentText = getEditorText().trim();
+      if (!currentText) {
+        showToast("Digite ou dite um laudo antes de refinar.", "warning");
+        return;
+      }
+
+      const btn = document.getElementById("btn-ai-refine");
+      const originalHTML = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span class="hidden sm:inline">Refinando...</span>`;
+      lucide.createIcons({ nodes: [btn] });
+
+      const apiKey = "";
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const payload = {
+        systemInstruction: {
+          parts: [{
+            text: "Você é um médico radiologista sênior brasileiro. Revise o laudo a seguir corrigindo apenas ortografia, termos médicos, concordância e pontuação em Português do Brasil. NÃO altere o sentido clínico, NÃO invente achados e preserve o nome do exame e os títulos TÉCNICA:, ACHADOS: e OPINIÃO: em MAIÚSCULAS, bem como eventuais campos entre colchetes [...]. Retorne APENAS o texto revisado, sem comentários extras."
+          }]
+        },
+        contents: [{ parts: [{ text: currentText }] }]
+      };
+
+      try {
+        let refined = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            const data = await res.json();
+            refined = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+            break;
+          }
+          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+        }
+
+        if (!refined) throw new Error("Sem resposta da IA");
+        setEditorText(refined, { saveUndo: true });
+        showToast("Laudo refinado com sucesso!", "success");
+      } catch (err) {
+        showToast("Não foi possível conectar à IA no momento.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+        lucide.createIcons({ nodes: [btn] });
+      }
+    }
+
+    document.getElementById("btn-ai-refine").addEventListener("click", refineWithGemini);
+
+    // =========================================================================
+    // 9. AÇÕES DA TOOLBAR, TEMA, MODAIS E TOASTS
+    // =========================================================================
+    // Mantém o campo de título superior sempre em MAIÚSCULAS
+    els.examTitle.addEventListener("input", () => {
+      const pos = els.examTitle.selectionStart;
+      els.examTitle.value = els.examTitle.value.toUpperCase();
+      els.examTitle.setSelectionRange(pos, pos);
+    });
+
+    document.getElementById("btn-copy").addEventListener("click", () => {
+      if (!getEditorText().trim()) {
+        showToast("Nada para copiar.", "warning");
+        return;
+      }
+      // Seleciona todo o conteúdo rico do editor para preservar o negrito ao colar no Word/PACS/RIS
+      const range = document.createRange();
+      range.selectNodeContents(els.editor);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.execCommand("copy");
+      sel.collapseToEnd();
+
+      const label = document.getElementById("copy-btn-text");
+      label.textContent = "Copiado!";
+      showToast("Laudo copiado (com negrito preservado).", "success");
+      setTimeout(() => { label.textContent = "Copiar"; }, 2000);
+    });
+
+    document.getElementById("btn-undo").addEventListener("click", () => {
+      undoEditor();
+    });
+
+    document.getElementById("btn-print").addEventListener("click", () => {
+      window.print();
+    });
+
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      if (!getEditorText().trim()) return;
+      openModal({
+        title: "Limpar Laudo",
+        bodyHTML: `<p class="text-slate-600 dark:text-slate-300">Deseja apagar todo o conteúdo atual do editor?</p>`,
+        buttons: [
+          { label: "Cancelar" },
+          {
+            label: "Limpar",
+            className: "px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500",
+            onClick: () => {
+              setEditorText("", { saveUndo: true, cursorAt: 0 });
+              state.interimStart = null;
+              state.interimLength = 0;
+              els.editor.focus();
+            }
+          }
+        ]
+      });
+    });
+
+    document.getElementById("font-size-select").addEventListener("change", (e) => {
+      els.editor.style.fontSize = e.target.value + "pt";
+    });
+
+    // Alternar Tema (Escuro padrão / Claro)
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle("dark");
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? "dark" : "light");
+    });
+
+    // Popover de Comandos de Voz
+    document.getElementById("btn-commands-ref").addEventListener("click", () => {
+      els.commandsPopover.classList.toggle("hidden");
+    });
+    document.getElementById("btn-close-commands").addEventListener("click", () => {
+      els.commandsPopover.classList.add("hidden");
+    });
+
+    // Abas da Sidebar
+    document.querySelectorAll(".sidebar-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".sidebar-tab").forEach(t => {
+          t.classList.remove("bg-blue-600", "text-white");
+          t.classList.add("text-slate-600", "dark:text-slate-400");
+        });
+        tab.classList.add("bg-blue-600", "text-white");
+        tab.classList.remove("text-slate-600", "dark:text-slate-400");
+
+        const target = tab.dataset.tab;
+        document.getElementById("panel-masks").classList.toggle("hidden", target !== "masks");
+        document.getElementById("panel-macros").classList.toggle("hidden", target !== "macros");
+        document.getElementById("panel-corrections").classList.toggle("hidden", target !== "corrections");
+      });
+    });
+
+    // Filtros de Modalidade
+    document.querySelectorAll(".mod-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeModality = btn.dataset.mod;
+        document.querySelectorAll(".mod-btn").forEach(b => {
+          b.className = "mod-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700";
+        });
+        btn.className = "mod-btn px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-600 text-white";
+        renderMasks();
+      });
+    });
+
+    els.maskSearch.addEventListener("input", renderMasks);
+
+    // Sidebar Mobile / Desktop Toggle
+    function toggleMobileSidebar(forceState) {
+      const open = forceState !== undefined ? forceState : els.sidebar.classList.contains("-translate-x-full");
+      if (open) {
+        els.sidebar.classList.remove("-translate-x-full");
+        els.sidebarOverlay.classList.remove("hidden");
+      } else {
+        els.sidebar.classList.add("-translate-x-full");
+        els.sidebarOverlay.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
+      if (window.innerWidth < 768) {
+        toggleMobileSidebar();
+      } else {
+        els.sidebar.classList.toggle("hidden");
+      }
+    });
+    document.getElementById("btn-close-sidebar").addEventListener("click", () => toggleMobileSidebar(false));
+    els.sidebarOverlay.addEventListener("click", () => toggleMobileSidebar(false));
+
+    // Modal Helpers
+    function openModal({ title, bodyHTML, buttons = [] }) {
+      els.modalTitle.textContent = title;
+      els.modalBody.innerHTML = bodyHTML;
+      els.modalFooter.innerHTML = "";
+      buttons.forEach(btn => {
+        const b = document.createElement("button");
+        b.className = btn.className || "px-4 py-2 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white hover:opacity-90";
+        b.textContent = btn.label;
+        b.onclick = () => {
+          if (btn.onClick) btn.onClick();
+          if (btn.close !== false) closeModal();
+        };
+        els.modalFooter.appendChild(b);
+      });
+      els.modalBackdrop.classList.remove("hidden");
+    }
+
+    function closeModal() {
+      els.modalBackdrop.classList.add("hidden");
+    }
+
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    els.modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === els.modalBackdrop) closeModal();
+    });
+
+    // Toast Helper
+    function showToast(message, type = "info") {
+      const styles = {
+        info: "bg-slate-900 dark:bg-slate-800 text-white border-slate-700",
+        success: "bg-emerald-600 text-white border-emerald-500",
+        error: "bg-rose-600 text-white border-rose-500",
+        warning: "bg-amber-600 text-white border-amber-500"
+      };
+      const t = document.createElement("div");
+      t.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl shadow-lg border text-xs font-medium transition-all duration-200 ${styles[type]}`;
+      t.textContent = message;
+      els.toastContainer.appendChild(t);
+      setTimeout(() => {
+        t.classList.add("opacity-0");
+        setTimeout(() => t.remove(), 250);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // 10. INICIALIZAÇÃO
+    // =========================================================================
+    (function init() {
+      // Aplicar tema salvo (padrão escuro para sala de laudos)
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+      if (savedTheme === "light") {
+        document.documentElement.classList.remove("dark");
+      } else {
+        document.documentElement.classList.add("dark");
+      }
+
+      renderMasks();
+      renderMacros();
+      renderCorrections();
+
+      // Carrega primeira máscara por padrão
+      if (state.masks.length > 0) {
+        els.examTitle.value = state.masks[0].title.toUpperCase();
+        setEditorText(state.masks[0].content, { saveUndo: false, cursorAt: 0 });
+      } else {
+        setEditorText("", { saveUndo: false, cursorAt: 0 });
+      }
+
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
