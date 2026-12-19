@@ -112,13 +112,15 @@
       width: 100%;
       max-width: 860px;
       background: #ffffff;
+      color: #000000;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
       padding: 24px 32px;
     }
     html.no-tailwind.dark #report-card {
-      background: #0f172a;
-      border-color: #1e293b;
+      background: #ffffff;
+      color: #000000;
+      border-color: #334155;
     }
     html.no-tailwind button {
       cursor: pointer;
@@ -218,6 +220,8 @@
       tab-size: 4;
       white-space: pre-wrap;
       word-break: break-word;
+      background-color: #ffffff;
+      color: #000000;
     }
     #report-editor:focus {
       outline: none;
@@ -238,6 +242,9 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.01em;
+    }
+    #report-editor .report-exam-title {
+      text-align: center;
     }
 
     /* Impressão limpa do laudo */
@@ -266,6 +273,9 @@
         font-size: 11pt !important;
         height: auto !important;
         min-height: 90vh !important;
+      }
+      #report-editor .report-exam-title {
+        text-align: center !important;
       }
     }
   </style>
@@ -368,16 +378,16 @@
 
     <!-- PAINEL: CORREÇÕES COM MEMÓRIA -->
     <div id="panel-corrections" class="hidden flex-1 flex flex-col min-h-0">
-      <!-- Cadastro rápido -->
+      <!-- Cadastro rápido (com suporte a múltiplas variações separadas por |) -->
       <div class="p-3 space-y-2 border-b border-slate-200 dark:border-slate-800 bg-amber-500/5 shrink-0">
         <div class="grid grid-cols-1 gap-1.5">
-          <input id="corr-from" type="text" placeholder="Quando entender: (ex: sacro ilíaca)" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
-          <input id="corr-to" type="text" placeholder="Transcreva: (ex: sacroilíaca)" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+          <input id="corr-from" type="text" placeholder="Quando entender (use | p/ variações): rofa | hófa" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+          <input id="corr-to" type="text" placeholder="Transcreva: (ex: Hoffa)" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
         </div>
         <div class="flex items-center justify-between gap-2">
           <label class="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer select-none">
             <input id="corr-case-sensitive" type="checkbox" class="w-3.5 h-3.5 rounded text-amber-500 focus:ring-amber-500" />
-            <span>Diferenciar maiúsc./minúsc.</span>
+            <span>Aa exato</span>
           </label>
           <button id="btn-add-correction" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1 shrink-0 transition-colors">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -386,11 +396,40 @@
         </div>
       </div>
 
+      <!-- Motor de Vocabulário e Epônimos (100% local, sem IA externa) -->
+      <div class="p-2.5 space-y-2 border-b border-slate-200 dark:border-slate-800 bg-indigo-500/5 shrink-0">
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 min-w-0">
+            <i data-lucide="cpu" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="truncate">Vocabulário: <strong id="vocab-count-label">0</strong> termos</span>
+          </div>
+          <button id="btn-view-vocab" type="button" class="px-1.5 py-0.5 rounded bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 text-[10px] font-semibold flex items-center gap-1 shrink-0 transition-colors" title="Ver termos reforçados automaticamente">
+            <i data-lucide="eye" class="w-3 h-3"></i>
+            <span>Ver</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <label class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 cursor-pointer select-none" title="Analisa até 5 hipóteses da Web Speech API e escolhe a que contém termos médicos/epônimos do seu dicionário">
+            <input id="chk-max-alt" type="checkbox" checked class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>Re-ranquear (5 alts)</span>
+          </label>
+          <button id="btn-toggle-local-bias" type="button" class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700" title="Ativa SpeechRecognitionPhrase + reconhecimento local pt-BR (Chrome/Edge 142+) para priorizar epônimos diretamente no motor">
+            Bias Local: Off
+          </button>
+        </div>
+
+        <button id="btn-load-eponyms" type="button" class="w-full py-1 px-2 rounded-lg bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors" title="Carrega variações fonéticas prontas para epônimos e termos técnicos de Radiologia/MSK">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Carregar Epônimos MSK/Rad</span>
+        </button>
+      </div>
+
       <!-- Busca + Aplicar ao Laudo -->
       <div class="p-2.5 space-y-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
         <div class="relative">
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
-          <input id="corr-search" type="text" placeholder="Buscar correção..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+          <input id="corr-search" type="text" placeholder="Buscar correção ou variação..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
         </div>
         <button id="btn-apply-corrections" class="w-full py-1.5 px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
           <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
@@ -499,6 +538,32 @@
             </select>
           </div>
 
+          <!-- Formatação Básica: Negrito, Itálico, Sublinhado -->
+          <div class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden" role="group" aria-label="Formatação de texto">
+            <button id="btn-fmt-bold" type="button" data-fmt="bold" class="fmt-btn px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors" title="Negrito (Ctrl+B)">
+              <i data-lucide="bold" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-fmt-italic" type="button" data-fmt="italic" class="fmt-btn px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-l border-slate-200 dark:border-slate-700 transition-colors" title="Itálico (Ctrl+I)">
+              <i data-lucide="italic" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-fmt-underline" type="button" data-fmt="underline" class="fmt-btn px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-l border-slate-200 dark:border-slate-700 transition-colors" title="Sublinhado (Ctrl+U)">
+              <i data-lucide="underline" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- Alinhamento de Texto: Esquerda, Centralizado, Direita -->
+          <div class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden" role="group" aria-label="Alinhamento de texto">
+            <button id="btn-align-left" type="button" data-align="left" class="align-btn px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors" title="Alinhar à esquerda">
+              <i data-lucide="align-left" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-align-center" type="button" data-align="center" class="align-btn px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-l border-slate-200 dark:border-slate-700 transition-colors" title="Centralizar">
+              <i data-lucide="align-center" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-align-right" type="button" data-align="right" class="align-btn px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-l border-slate-200 dark:border-slate-700 transition-colors" title="Alinhar à direita">
+              <i data-lucide="align-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
           <!-- Configuração de Parágrafo -->
           <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer select-none" title="Define se o comando 'parágrafo' insere quebra dupla (\\n\\n) ou simples (\\n)">
             <input id="chk-double-paragraph" type="checkbox" checked class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500" />
@@ -523,7 +588,7 @@
 
     <!-- ÁREA DO EDITOR PRINCIPAL (RICH TEXT COM TÍTULOS EM MAIÚSCULAS E NEGRITO) -->
     <main id="editor-wrapper" class="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-100 dark:bg-slate-950 flex justify-center">
-      <div id="report-card" class="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden min-h-full">
+      <div id="report-card" class="w-full max-w-4xl bg-white rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden min-h-full">
         <div
           id="report-editor"
           contenteditable="true"
@@ -531,8 +596,8 @@
           role="textbox"
           aria-multiline="true"
           data-placeholder="Selecione uma máscara à esquerda ou clique em Gravar (Ctrl+Espaço ou F4) para ditar em tempo real..."
-          style="font-family: Tahoma, Geneva, Verdana, sans-serif; font-size: 11pt;"
-          class="w-full flex-1 p-5 sm:p-8 bg-transparent text-slate-800 dark:text-slate-100"
+          style="font-family: Tahoma, Geneva, Verdana, sans-serif; font-size: 11pt; background-color: #ffffff; color: #000000;"
+          class="w-full flex-1 p-5 sm:p-8 bg-white text-black"
         ></div>
       </div>
     </main>
@@ -565,6 +630,7 @@
         <div class="flex-1 min-w-[200px] max-w-md flex flex-col gap-1">
           <div class="flex items-center gap-2 text-xs">
             <span id="last-command-badge" class="hidden px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 font-mono text-[11px] font-semibold shrink-0"></span>
+            <span id="alt-rerank-badge" class="hidden px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-mono text-[11px] font-semibold shrink-0" title="Re-ranqueamento de alternativas ativo"></span>
             <span id="corrections-applied-badge" class="hidden px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[11px] font-semibold shrink-0" title="Correções automáticas aplicadas nesta sessão">0 correções</span>
             <span id="live-transcript-preview" class="text-slate-500 dark:text-slate-400 italic truncate text-xs">F4 Ditar • F2 Próx. Campo • Ctrl+M Memorizar Correção</span>
           </div>
@@ -661,7 +727,16 @@
       "arrow-right": '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
       "toggle-right": '<rect width="20" height="12" x="2" y="6" rx="6" ry="6"/><circle cx="16" cy="12" r="2"/>',
       "toggle-left": '<rect width="20" height="12" x="2" y="6" rx="6" ry="6"/><circle cx="8" cy="12" r="2"/>',
-      "loader-2": '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>'
+      "loader-2": '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+      "bold": '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
+      "italic": '<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>',
+      "underline": '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" x2="20" y1="20" y2="20"/>',
+      "align-left": '<line x1="21" x2="3" y1="6" y2="6"/><line x1="15" x2="3" y1="12" y2="12"/><line x1="17" x2="3" y1="18" y2="18"/>',
+      "align-center": '<line x1="21" x2="3" y1="6" y2="6"/><line x1="17" x2="7" y1="12" y2="12"/><line x1="19" x2="5" y1="18" y2="18"/>',
+      "align-right": '<line x1="21" x2="3" y1="6" y2="6"/><line x1="21" x2="9" y1="12" y2="12"/><line x1="21" x2="7" y1="18" y2="18"/>',
+      "cpu": '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
+      "layers": '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+      "eye": '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>'
     };
 
     const lucide = {
@@ -825,6 +900,84 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       { id: "corr-13", from: "centímetros", to: "cm", caseSensitive: false, enabled: true }
     ];
 
+    // Pacote curado de epônimos e termos técnicos de Radiologia/MSK com múltiplas variações fonéticas (|)
+    const EPONYM_PACK = [
+      { from: "rofa | roffa | hófa | hofa | ofa | rofá | ófa | hoffá", to: "Hoffa", caseSensitive: false },
+      { from: "ct like | cê tê like | sete laique | cê tê laique | ct laique | ct-like | se te like", to: "CT-like", caseSensitive: false },
+      { from: "kager | cager | cáger | káger", to: "Kager", caseSensitive: false },
+      { from: "segond | segonde | segon", to: "Segond", caseSensitive: false },
+      { from: "hill sachs | hill sax | hil sax | ril sax | ril sachs | rio sax | hiosax", to: "Hill-Sachs", caseSensitive: false },
+      { from: "bankart | bancart | bancarte | bankarte", to: "Bankart", caseSensitive: false },
+      { from: "bêiquer | beiker | baker", to: "Baker", caseSensitive: false },
+      { from: "de quervain | de quervan | dequervain | de querven", to: "De Quervain", caseSensitive: false },
+      { from: "osgood schlatter | osgood schlater | osgud schlatter | osgood eschlater", to: "Osgood-Schlatter", caseSensitive: false },
+      { from: "sinding larsen | sinding larssen | sinden larsen", to: "Sinding-Larsen", caseSensitive: false },
+      { from: "haglund | hagland | áglund | haglum", to: "Haglund", caseSensitive: false },
+      { from: "stener | estener | stenner", to: "Stener", caseSensitive: false },
+      { from: "pellegrini stieda | pelegrini estieda | pellegrini estieda | pelegrini stieda", to: "Pellegrini-Stieda", caseSensitive: false },
+      { from: "pfirrmann | firman | pfirman | pfirmann | firmann", to: "Pfirrmann", caseSensitive: false },
+      { from: "modic | módic | modik | modique", to: "Modic", caseSensitive: false },
+      { from: "outerbridge | outer bridge | alter bridge | autor bridge", to: "Outerbridge", caseSensitive: false },
+      { from: "ahlbäck | ahlback | alback | albek | aulback", to: "Ahlbäck", caseSensitive: false },
+      { from: "kellgren lawrence | kelgren lawrence | kellgren lorence | kelgren lorence", to: "Kellgren-Lawrence", caseSensitive: false },
+      { from: "goutallier | gutalier | goutalier | gutaliê", to: "Goutallier", caseSensitive: false },
+      { from: "schmorl | escmorl | esmorl | chmorl | schmurl", to: "Schmorl", caseSensitive: false },
+      { from: "kienböck | kienbock | quinboque | kienboque", to: "Kienböck", caseSensitive: false },
+      { from: "dupuytren | dupuitren | dupuitran | dupitren", to: "Dupuytren", caseSensitive: false },
+      { from: "guyon | guion | guión", to: "Guyon", caseSensitive: false },
+      { from: "freiberg | fraiberg | fraiber", to: "Freiberg", caseSensitive: false },
+      { from: "lisfranc | lisfran | lisfranque | lisfrã", to: "Lisfranc", caseSensitive: false },
+      { from: "chopart | choparte | xoparte", to: "Chopart", caseSensitive: false },
+      { from: "maisonneuve | maisoneuve | maisonave", to: "Maisonneuve", caseSensitive: false },
+      { from: "broström | brostrom | broston", to: "Broström", caseSensitive: false },
+      { from: "monteggia | montegia | montedja", to: "Monteggia", caseSensitive: false },
+      { from: "galeazzi | galeazi | galeassi", to: "Galeazzi", caseSensitive: false },
+      { from: "volkmann | volkman | volkeman", to: "Volkmann", caseSensitive: false },
+      { from: "bennett | bennet | bennete", to: "Bennett", caseSensitive: false },
+      { from: "colles | coles", to: "Colles", caseSensitive: false },
+      { from: "os trigonum | os trigonom | ostreigono | ostrigonom", to: "os trigonum", caseSensitive: false },
+      { from: "hounsfield | haunsfield | rounsfield | honsfield", to: "Hounsfield", caseSensitive: false },
+      { from: "bosniak | bosniac | bosniaque", to: "Bosniak", caseSensitive: false },
+      { from: "fazekas | fazecas | fasekas | fasecas", to: "Fazekas", caseSensitive: false },
+      { from: "scheltens | schelten | sheltens", to: "Scheltens", caseSensitive: false },
+      { from: "li rads | lirads | li-rads", to: "LI-RADS", caseSensitive: false },
+      { from: "bi rads | birads | bi-rads", to: "BI-RADS", caseSensitive: false },
+      { from: "pi rads | pirads | pi-rads", to: "PI-RADS", caseSensitive: false },
+      { from: "ti rads | tirads | ti-rads", to: "TI-RADS", caseSensitive: false },
+      { from: "tt tg | tt-tg | t t t g | tatg", to: "TT-TG", caseSensitive: false },
+      { from: "ta gt | ta-gt | t a g t", to: "TA-GT", caseSensitive: false },
+      { from: "tfcc | t f c c | te efe ce ce", to: "TFCC", caseSensitive: false },
+      { from: "slap | eslap | eslape", to: "SLAP", caseSensitive: false },
+      { from: "t2 stir | t dois stir | t 2 stir | t2 ester | t2 estír", to: "T2-STIR", caseSensitive: false },
+      { from: "stir | estír | estir", to: "STIR", caseSensitive: false },
+      { from: "flair | flér | flaer", to: "FLAIR", caseSensitive: false },
+      { from: "dwi | d w i", to: "DWI", caseSensitive: false },
+      { from: "adc | a d c", to: "ADC", caseSensitive: false },
+      { from: "swi | s w i", to: "SWI", caseSensitive: false },
+      { from: "dixon | dícson | díxon | dickson", to: "Dixon", caseSensitive: false },
+      { from: "fat sat | fet sat | fatset | fat-sat", to: "fat-sat", caseSensitive: false },
+      { from: "fiesta", to: "FIESTA", caseSensitive: false },
+      { from: "vibe", to: "VIBE", caseSensitive: false },
+      { from: "mpr | m p r", to: "MPR", caseSensitive: false },
+      { from: "mip | m i p", to: "MIP", caseSensitive: false },
+      { from: "syrinx | sirinx | sirings", to: "syrinx", caseSensitive: false },
+      { from: "pincer | pinçer | pinser", to: "pincer", caseSensitive: false }
+    ];
+
+    // Stopwords/títulos comuns em pt-BR ignorados ao extrair termos técnicos das máscaras
+    const LEXICON_STOPWORDS = new Set([
+      "para", "como", "mais", "menos", "sobre", "entre", "após", "antes", "onde", "qual", "quais",
+      "este", "esta", "estes", "estas", "esse", "essa", "isso", "pelo", "pela", "pelos", "pelas",
+      "seja", "foram", "está", "estão", "pode", "podem", "muito", "muita", "todo", "toda", "todos",
+      "todas", "outro", "outra", "outros", "outras", "mesmo", "mesma", "exame", "laudo", "técnica",
+      "achados", "opinião", "conclusão", "impressão", "normal", "normais", "ausência", "presença",
+      "direito", "direita", "esquerdo", "esquerda", "bilateral", "sem", "com", "não", "por", "uma",
+      "uns", "umas", "dos", "das", "nos", "nas", "aos", "que", "são", "bem", "seu", "sua", "seus",
+      "suas", "até", "caso", "tipo", "grau", "nível", "lado", "cerca", "medindo", "sinal", "sinais",
+      "aspecto", "alterações", "alteração", "limites", "normalidade", "adicionais", "detalhes",
+      "medida", "campo", "campos", "de", "do", "da", "em", "no", "na", "ou", "ao", "as", "os"
+    ]);
+
     // =========================================================================
     // 2. ESTADO GLOBAL E PERSISTÊNCIA
     // =========================================================================
@@ -833,7 +986,9 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       MACROS: "laudovoz_pro_macros_v2",
       CORRECTIONS: "laudovoz_pro_corrections_v2",
       THEME: "laudovoz_pro_theme_v2",
-      MASKS_MIGRATED_V3: "laudovoz_pro_masks_migrated_v3"
+      MASKS_MIGRATED_V3: "laudovoz_pro_masks_migrated_v3",
+      USE_MAX_ALT: "laudovoz_pro_use_max_alt_v1",
+      USE_LOCAL_BIAS: "laudovoz_pro_use_local_bias_v1"
     };
 
     function loadInitialMasks() {
@@ -856,6 +1011,14 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       macros: JSON.parse(localStorage.getItem(STORAGE_KEYS.MACROS) || "null") || DEFAULT_MACROS,
       corrections: JSON.parse(localStorage.getItem(STORAGE_KEYS.CORRECTIONS) || "null") || DEFAULT_CORRECTIONS,
       sessionCorrectionsCount: 0,
+      altOverridesCount: 0,
+      useMaxAlternatives: localStorage.getItem(STORAGE_KEYS.USE_MAX_ALT) !== "0",
+      useLocalBiasing: localStorage.getItem(STORAGE_KEYS.USE_LOCAL_BIAS) === "1",
+      localBiasActive: false,
+      // Cache compilado de correções e léxico médico (sem IA externa)
+      correctionEngineCache: null,
+      lexiconEntries: [],
+      lexiconTermList: [],
       activeModality: "ALL",
       isRecording: false,
       recognition: null,
@@ -863,20 +1026,24 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       interimStart: null,
       interimLength: 0,
       interimBaseTextBefore: "",
+      interimCasePatch: null,
+      recentlyTypedWord: false,
       // Controle de composição IME (acentos PT-BR) e histórico Undo
       isComposing: false,
       undoStack: [],
       lastSavedSnapshot: "",
-      // Web Audio API para medidor de voz
+      // Medidor visual de áudio
       audioStream: null,
       audioContext: null,
       analyser: null,
       meterRaf: null
     };
 
+    // Referências centralizadas aos elementos DOM
     const els = {
       sidebar: document.getElementById("sidebar"),
       sidebarOverlay: document.getElementById("sidebar-overlay"),
+      maskSearch: document.getElementById("mask-search"),
       masksList: document.getElementById("masks-list"),
       macrosList: document.getElementById("macros-list"),
       correctionsList: document.getElementById("corrections-list"),
@@ -886,21 +1053,24 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       corrTo: document.getElementById("corr-to"),
       corrCase: document.getElementById("corr-case-sensitive"),
       corrSearch: document.getElementById("corr-search"),
-      btnMemorizeSel: document.getElementById("btn-memorize-selection"),
-      maskSearch: document.getElementById("mask-search"),
+      vocabCountLabel: document.getElementById("vocab-count-label"),
+      chkMaxAlt: document.getElementById("chk-max-alt"),
+      btnToggleLocalBias: document.getElementById("btn-toggle-local-bias"),
       examTitle: document.getElementById("exam-title"),
+      chkDoubleParagraph: document.getElementById("chk-double-paragraph"),
+      btnMemorizeSel: document.getElementById("btn-memorize-selection"),
       editor: document.getElementById("report-editor"),
       btnMic: document.getElementById("btn-mic"),
       micIcon: document.getElementById("mic-icon"),
       micLabel: document.getElementById("mic-label"),
+      voiceMeter: document.getElementById("voice-meter"),
       statusDot: document.getElementById("status-dot"),
       statusLabel: document.getElementById("status-label"),
-      livePreview: document.getElementById("live-transcript-preview"),
       lastCommandBadge: document.getElementById("last-command-badge"),
-      voiceMeter: document.getElementById("voice-meter"),
+      altRerankBadge: document.getElementById("alt-rerank-badge"),
+      livePreview: document.getElementById("live-transcript-preview"),
       wordCount: document.getElementById("word-count"),
       charCount: document.getElementById("char-count"),
-      chkDoubleParagraph: document.getElementById("chk-double-paragraph"),
       commandsPopover: document.getElementById("commands-popover"),
       modalBackdrop: document.getElementById("modal-backdrop"),
       modalTitle: document.getElementById("modal-title"),
@@ -909,406 +1079,803 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       toastContainer: document.getElementById("toast-container")
     };
 
+    // =========================================================================
+    // 3. UTILITÁRIOS, ARMAZENAMENTO, VOCABULÁRIO E MOTOR DE CORREÇÕES
+    // =========================================================================
+    /**
+     * Persiste máscaras, macros e correções no localStorage e recompila
+     * os motores locais de correção e vocabulário médico.
+     */
     function saveStorage() {
-      localStorage.setItem(STORAGE_KEYS.MASKS, JSON.stringify(state.masks));
-      localStorage.setItem(STORAGE_KEYS.MACROS, JSON.stringify(state.macros));
-      localStorage.setItem(STORAGE_KEYS.CORRECTIONS, JSON.stringify(state.corrections));
+      try {
+        localStorage.setItem(STORAGE_KEYS.MASKS, JSON.stringify(state.masks));
+        localStorage.setItem(STORAGE_KEYS.MACROS, JSON.stringify(state.macros));
+        localStorage.setItem(STORAGE_KEYS.CORRECTIONS, JSON.stringify(state.corrections));
+      } catch (err) {
+        console.warn("Falha ao salvar no localStorage:", err);
+      }
+      rebuildCorrectionEngine();
+      rebuildMedicalLexicon();
+      syncSpeechPhrases(state.recognition);
     }
 
-    // =========================================================================
-    // 3. MOTOR DE CORREÇÕES COM MEMÓRIA + COMANDOS, PONTUAÇÃO E MAIÚSCULAS
-    // =========================================================================
+    /**
+     * Escapa caracteres especiais para uso seguro em expressões regulares.
+     */
     function escapeRegex(str) {
-      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }
 
     /**
-     * Aplica as regras de correção memorizadas com:
-     * - Ordenação da frase mais longa para a mais curta
-     * - Fronteiras de palavra compatíveis com acentos PT-BR (a-zA-ZÀ-ÿ0-9)
-     * - Preservação inteligente de maiúscula inicial
+     * Escapa caracteres especiais de HTML para renderização segura no editor e modais.
      */
-    function applyMemoryCorrections(inputText, { countInSession = false } = {}) {
-      if (!inputText) return { text: inputText, count: 0, lastRule: null };
-      const activeRules = state.corrections
-        .filter(r => r.enabled !== false && r.from && r.from.trim())
-        .sort((a, b) => b.from.length - a.from.length);
-
-      let result = inputText;
-      let totalApplied = 0;
-      let lastRule = null;
-
-      for (const rule of activeRules) {
-        const escaped = escapeRegex(rule.from.trim());
-        const flags = rule.caseSensitive ? "g" : "gi";
-        // Fronteira segura compatível com acentos PT-BR
-        const regex = new RegExp(`(^|[^a-zA-ZÀ-ÿ0-9])(${escaped})(?=[^a-zA-ZÀ-ÿ0-9]|$)`, flags);
-
-        result = result.replace(regex, (match, prefix, matchedWord) => {
-          totalApplied++;
-          lastRule = `${rule.from} → ${rule.to}`;
-          let replacement = rule.to;
-
-          // Preservação inteligente de maiúscula inicial (se não for sigla/capitalização específica)
-          if (!rule.caseSensitive && /^[A-ZÀ-ÖØ-Þ]/.test(matchedWord)) {
-            const hasExplicitUpper = /[A-ZÀ-ÖØ-Þ]/.test(replacement);
-            if (!hasExplicitUpper && replacement.length > 0) {
-              replacement = replacement.charAt(0).toUpperCase() + replacement.slice(1);
-            }
-          }
-          return prefix + replacement;
-        });
-      }
-
-      if (countInSession && totalApplied > 0) {
-        state.sessionCorrectionsCount += totalApplied;
-        els.correctionsAppliedBadge.textContent = `${state.sessionCorrectionsCount} ${state.sessionCorrectionsCount === 1 ? "correção" : "correções"}`;
-        els.correctionsAppliedBadge.classList.remove("hidden");
-      }
-
-      return { text: result, count: totalApplied, lastRule };
-    }
-
-    /**
-     * Normaliza string removendo acentos para comparação segura de comandos.
-     */
-    function stripAccents(str) {
-      return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    }
-
-    /**
-     * Capitaliza a primeira letra alfabética (incluindo acentuadas) de uma string.
-     */
-    function capitalizeFirstLetter(str) {
-      return str.replace(/^([\s("“]*)([a-zà-öø-ÿ])/, (_, prefix, letter) => prefix + letter.toUpperCase());
-    }
-
-    /**
-     * Verifica se o texto antes do cursor exige que a próxima palavra comece com MAIÚSCULA.
-     */
-    function shouldCapitalizeAfter(textBefore) {
-      if (!textBefore || textBefore.trim().length === 0) return true;
-      // Termina com quebra de linha, ponto final, interrogação ou exclamação (com ou sem espaços depois)
-      if (/(\n|[.?!])\s*$/.test(textBefore)) return true;
-      return false;
-    }
-
-    /**
-     * Verifica se o texto antes do cursor termina com abertura de parêntese ou aspas de abertura.
-     */
-    function endsWithOpeningDelimiter(textBefore) {
-      if (!textBefore) return false;
-      if (/\($/.test(textBefore)) return true;
-      if (/"$/.test(textBefore)) {
-        // Conta aspas no texto antes; se for ímpar, a última é aspa de abertura
-        const quotes = (textBefore.match(/"/g) || []).length;
-        return quotes % 2 === 1;
-      }
-      return false;
-    }
-
-    /**
-     * Processa o texto ditado aplicando comandos de voz, pontuação, espaçamento e maiúsculas.
-     * Retorna { text, trimBeforeCount, lastCommand, action }.
-     */
-    function processMedicalDictation(rawText, textBeforeCursor = "", options = {}) {
-      const { isInterim = false } = options;
-      const paraBreak = els.chkDoubleParagraph.checked ? "\n\n" : "\n";
-      let lastCommand = null;
-
-      let text = (rawText || "").trim();
-      if (!text) return { text: "", trimBeforeCount: 0, lastCommand: null, action: null };
-
-      const normalizedFull = stripAccents(text);
-
-      // 1. Comando de navegação: "próximo campo"
-      if (normalizedFull === "proximo campo") {
-        return { text: "", trimBeforeCount: 0, lastCommand: "próximo campo", action: "NEXT_FIELD" };
-      }
-
-      // 2. Verificar Macros de Voz (apenas quando consolidado ou match exato)
-      for (const macro of state.macros) {
-        const trig = stripAccents(macro.trigger.trim());
-        if (trig && (normalizedFull === trig || normalizedFull === `macro ${trig}`)) {
-          let macroText = macro.text;
-          let needsLeadingSpace = false;
-          if (textBeforeCursor && !/[\s\n(]$/.test(textBeforeCursor) && !endsWithOpeningDelimiter(textBeforeCursor)) {
-            needsLeadingSpace = true;
-          }
-          if (shouldCapitalizeAfter(textBeforeCursor)) {
-            macroText = capitalizeFirstLetter(macroText);
-          }
-          return {
-            text: (needsLeadingSpace ? " " : "") + macroText + " ",
-            trimBeforeCount: 0,
-            lastCommand: `Macro: ${macro.trigger}`,
-            action: null
-          };
-        }
-      }
-
-      // 3. Substituição determinística de comandos de voz (ordem: frases mais longas primeiro)
-      const rules = [
-        { regex: /\bponto\s+(?:e\s+)?par[aá]grafo\b/gi, rep: "«DOT_NL»", cmd: "ponto parágrafo" },
-        { regex: /\bnovo\s+par[aá]grafo\b/gi, rep: "«PARA»", cmd: "parágrafo" },
-        { regex: /\bpar[aá]grafo\b/gi, rep: "«PARA»", cmd: "parágrafo" },
-        { regex: /\b(nova\s+linha|pular\s+linha)\b/gi, rep: "«NL»", cmd: "nova linha" },
-        { regex: /\bponto\s+e\s+v[ií]rgula\b/gi, rep: "«SEMI»", cmd: "ponto e vírgula" },
-        { regex: /\bponto\s+de\s+interroga[cç][aã]o\b/gi, rep: "«QUEST»", cmd: "interrogação" },
-        { regex: /\binterroga[cç][aã]o\b/gi, rep: "«QUEST»", cmd: "interrogação" },
-        { regex: /\bdois\s+pontos\b/gi, rep: "«COLON»", cmd: "dois pontos" },
-        { regex: /\bponto\s+final\b/gi, rep: "«DOT»", cmd: "ponto final" },
-        { regex: /\bv[ií]rgula\b/gi, rep: "«COMMA»", cmd: "vírgula" },
-        { regex: /\babre\s+par[eê]nteses?\b/gi, rep: "«OPEN_PAR»", cmd: "abre parênteses" },
-        { regex: /\bfecha\s+par[eê]nteses?\b/gi, rep: "«CLOSE_PAR»", cmd: "fecha parênteses" },
-        { regex: /\babre\s+aspas\b/gi, rep: "«OPEN_QUOTE»", cmd: "abre aspas" },
-        { regex: /\bfecha\s+aspas\b/gi, rep: "«CLOSE_QUOTE»", cmd: "fecha aspas" }
-      ];
-
-      for (const r of rules) {
-        if (r.regex.test(text)) {
-          lastCommand = r.cmd;
-          text = text.replace(r.regex, r.rep);
-        }
-      }
-
-      // "ponto" isolado (preserva números como "2 ponto 5" -> não substitui se entre dígitos)
-      text = text.replace(/(^|[^\d])\bponto\b(?!\s*\d)/gi, (match, p1) => {
-        lastCommand = "ponto final";
-        return p1 + "«DOT»";
-      });
-
-      // 3.5 Aplicar Regras de Correção com Memória (tempo real: finais e parciais)
-      const corrRes = applyMemoryCorrections(text, { countInSession: !isInterim });
-      text = corrRes.text;
-      if (corrRes.lastRule) {
-        lastCommand = `Correção: ${corrRes.lastRule}`;
-      }
-
-      // 4. Resolver tokens internos para caracteres reais com espaçamento correto
-      text = text
-        .replace(/\s*«DOT_NL»\s*/g, ".\n")
-        .replace(/\s*«PARA»\s*/g, paraBreak)
-        .replace(/\s*«NL»\s*/g, "\n")
-        .replace(/\s*«DOT»\s*/g, ". ")
-        .replace(/\s*«QUEST»\s*/g, "? ")
-        .replace(/\s*«COMMA»\s*/g, ", ")
-        .replace(/\s*«SEMI»\s*/g, "; ")
-        .replace(/\s*«COLON»\s*/g, ": ")
-        .replace(/\s*«OPEN_PAR»\s*/g, " (")
-        .replace(/\s*«CLOSE_PAR»\s*/g, ") ")
-        .replace(/\s*«OPEN_QUOTE»\s*/g, ' "')
-        .replace(/\s*«CLOSE_QUOTE»\s*/g, '" ');
-
-      // Limpar espaços duplicados (preservando quebras de linha)
-      text = text.replace(/[ \t]{2,}/g, " ");
-      // Remover espaço imediatamente antes de pontuação de fechamento dentro do chunk
-      text = text.replace(/ ([.,;:?)])/g, "$1");
-      // Remover espaço logo após abertura de parêntese
-      text = text.replace(/\( /g, "(");
-      // Remover espaço antes de quebra de linha
-      text = text.replace(/[ \t]+\n/g, "\n");
-      // Remover espaço logo após quebra de linha
-      text = text.replace(/\n[ \t]+/g, "\n");
-
-      // 5. Capitalização interna (após \n, ., ?, !)
-      text = text.replace(/(\n|[.?!]\s+)([a-zà-öø-ÿ])/g, (_, sep, ch) => sep + ch.toUpperCase());
-
-      // 6. Integração rigorosa com `textBeforeCursor`
-      let trimBeforeCount = 0;
-
-      // Se o novo trecho começa com pontuação de fechamento ou quebra de linha,
-      // remove espaços sobrando no final do textBeforeCursor
-      const startsWithClosingPunct = /^[.,;:?)\n]/.test(text) || /^"(\s|$|[.,;:?)])/.test(text);
-      if (startsWithClosingPunct) {
-        const trailingSpaces = textBeforeCursor.match(/[ \t]+$/);
-        if (trailingSpaces) {
-          trimBeforeCount = trailingSpaces[0].length;
-        }
-        // Também remove espaço inicial acidental no próprio text
-        text = text.replace(/^[ \t]+/, "");
-      } else {
-        // Trecho começa com palavra, '(' ou '"' de abertura
-        const effectiveBefore = textBeforeCursor;
-        if (shouldCapitalizeAfter(effectiveBefore)) {
-          text = capitalizeFirstLetter(text);
-        }
-
-        // Espaçamento entre textBeforeCursor e text
-        if (effectiveBefore.length > 0) {
-          const endsWithSpaceOrNewline = /[\s\n]$/.test(effectiveBefore);
-          const endsWithOpen = endsWithOpeningDelimiter(effectiveBefore);
-
-          if (endsWithOpen) {
-            // Não colocar espaço após "(" ou '"' de abertura
-            text = text.replace(/^[ \t]+/, "");
-          } else if (!endsWithSpaceOrNewline) {
-            // Ex: textBefore termina com "achado." ou "achado" -> garantir 1 espaço antes
-            if (!/^[ \t]/.test(text)) {
-              text = " " + text;
-            }
-          } else {
-            // textBefore já termina com espaço ou \n -> evitar espaço duplo
-            text = text.replace(/^[ \t]+/, "");
-          }
-        } else {
-          text = text.replace(/^[ \t]+/, "");
-        }
-      }
-
-      // No modo provisório, evitamos espaços finais soltos demais; no final mantemos espaço após pontuação
-      if (isInterim) {
-        text = text.replace(/[ \t]+$/, "");
-      }
-
-      return { text, trimBeforeCount, lastCommand, action: null };
-    }
-
-    // =========================================================================
-    // 4. EDITOR RICO (TÍTULOS EM MAIÚSCULAS + NEGRITO) E MOTOR DE DITADO
-    // =========================================================================
     function escapeHtml(str) {
-      return str
+      return String(str || "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /**
+     * Divide variações fonéticas separadas por "|" e remove duplicatas case-insensitive.
+     */
+    function splitVariants(fromStr) {
+      const seen = new Set();
+      const out = [];
+      for (const raw of String(fromStr || "").split("|")) {
+        const clean = raw.replace(/\s+/g, " ").trim();
+        if (!clean) continue;
+        const key = clean.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(clean);
+        }
+      }
+      return out;
+    }
+
+    /**
+     * Mescla duas listas de variações separadas por "|" sem repetir termos.
+     */
+    function mergeVariants(existingFrom, newFrom) {
+      return splitVariants(`${existingFrom || ""} | ${newFrom || ""}`).join(" | ");
+    }
+
+    /**
+     * Compila todas as regras ativas de correção em uma única regex Unicode,
+     * priorizando sempre a variação mais longa antes das mais curtas.
+     */
+    function rebuildCorrectionEngine() {
+      const variantMap = new Map();
+      const uniqueVariants = [];
+      const seen = new Set();
+
+      for (const rule of state.corrections) {
+        if (rule.enabled === false || !rule.to || !rule.from) continue;
+        const variants = splitVariants(rule.from);
+        for (const variant of variants) {
+          const key = variant.toLowerCase();
+          if (!variantMap.has(key)) {
+            variantMap.set(key, []);
+          }
+          variantMap.get(key).push({ rule, variant });
+          if (!seen.has(key)) {
+            seen.add(key);
+            uniqueVariants.push(variant);
+          }
+        }
+      }
+
+      if (uniqueVariants.length === 0) {
+        state.correctionEngineCache = null;
+        return;
+      }
+
+      uniqueVariants.sort((a, b) => b.length - a.length);
+      const pattern = uniqueVariants.map(escapeRegex).join("|");
+      const regex = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${pattern})(?![\\p{L}\\p{N}_])`, "giu");
+      state.correctionEngineCache = { regex, variantMap };
+    }
+
+    /**
+     * Extrai siglas, termos hifenizados, epônimos e palavras técnicas de um texto livre.
+     */
+    function extractClinicalTerms(text) {
+      if (!text) return [];
+      const cleaned = String(text).replace(/\[[^\]]*\]/g, " ");
+      const matches = cleaned.match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) || [];
+      const terms = [];
+
+      for (const raw of matches) {
+        const lower = raw.toLowerCase();
+        if (LEXICON_STOPWORDS.has(lower)) continue;
+        if (/^\d+$/.test(raw)) continue;
+
+        const isAcronym = raw.length >= 2 && raw.length <= 5 && /^[A-Z]+[A-Z0-9]*$/.test(raw);
+        const isHyphenOrCode = raw.includes("-") && raw.length >= 3;
+        const isTechnicalWord = raw.length >= 6;
+        const isProperOrMixed = raw.length >= 4 && /^\p{Lu}\p{Ll}/u.test(raw);
+
+        if (isAcronym || isHyphenOrCode || isTechnicalWord || isProperOrMixed) {
+          terms.push(raw);
+        }
+      }
+      return terms;
+    }
+
+    /**
+     * Reconstrói o léxico médico local a partir das Correções, Laudo ativo,
+     * glossário de epônimos, Máscaras e Macros (100% local, sem IA externa).
+     */
+    function rebuildMedicalLexicon() {
+      const map = new Map();
+
+      function registerTerm(term, source, weight) {
+        const clean = String(term || "").replace(/\s+/g, " ").trim();
+        if (clean.length < 2) return;
+        const key = clean.toLowerCase();
+        if (LEXICON_STOPWORDS.has(key)) return;
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, { term: clean, source, weight });
+        } else if (weight > existing.weight) {
+          const isBetterCasing = /[A-ZÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ]/.test(clean) && !/[A-ZÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ]/.test(existing.term);
+          const keepTerm = (existing.source === "Glossário Rad" && source === "Laudo ativo" && !isBetterCasing)
+            ? existing.term
+            : clean;
+          map.set(key, { term: keepTerm, source, weight });
+        }
+      }
+
+      // 1. Termos-alvo das Correções ativas (maior prioridade)
+      for (const rule of state.corrections) {
+        if (rule.enabled === false || !rule.to) continue;
+        registerTerm(rule.to, "Correção", 10);
+      }
+
+      // 2. Glossário integrado de epônimos e sequências MSK/Radiologia
+      for (const ep of EPONYM_PACK) {
+        registerTerm(ep.to, "Glossário Rad", 7);
+      }
+
+      // 3. Termos presentes no laudo ativo
+      const activeText = (els.editor && typeof getEditorText === "function") ? getEditorText() : "";
+      for (const t of extractClinicalTerms(activeText)) {
+        registerTerm(t, "Laudo ativo", 6);
+      }
+
+      // 4. Vocabulário extraído automaticamente das Máscaras
+      for (const mask of state.masks) {
+        const src = `Máscara: ${mask.title || "Sem título"}`;
+        for (const t of extractClinicalTerms(`${mask.title || ""} ${mask.content || ""}`)) {
+          registerTerm(t, src, 4);
+        }
+      }
+
+      // 5. Vocabulário extraído das Macros
+      for (const macro of state.macros) {
+        for (const t of extractClinicalTerms(`${macro.title || ""} ${macro.text || ""}`)) {
+          registerTerm(t, "Macro", 3);
+        }
+      }
+
+      const list = Array.from(map.values()).sort((a, b) => {
+        if (b.weight !== a.weight) return b.weight - a.weight;
+        return a.term.localeCompare(b.term, "pt-BR");
+      });
+
+      state.lexiconTermList = list;
+      state.lexiconEntries = list.map(item => {
+        const lower = item.term.toLowerCase();
+        return {
+          ...item,
+          lower,
+          isSingleWord: !/[\s-]/.test(lower),
+          regex: /[\s-]/.test(lower)
+            ? new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegex(item.term)}(?![\\p{L}\\p{N}_])`, "iu")
+            : null
+        };
+      });
+
+      if (els.vocabCountLabel) {
+        els.vocabCountLabel.textContent = list.length;
+      }
+    }
+
+    /**
+     * Re-ranqueia as alternativas da Web Speech API (maxAlternatives = 5),
+     * privilegiando hipóteses com termos médicos do léxico ou regras de correção.
+     */
+    function selectBestAlternative(res) {
+      const primary = res && res[0] ? String(res[0].transcript || "") : "";
+      if (!state.useMaxAlternatives || !res || res.length <= 1) {
+        return { transcript: primary, altIndex: 0, primary, reason: "" };
+      }
+
+      const singleWordWeights = new Map();
+      const phraseEntries = [];
+      for (const entry of state.lexiconEntries) {
+        if (entry.isSingleWord) {
+          singleWordWeights.set(entry.lower, entry);
+        } else if (entry.regex) {
+          phraseEntries.push(entry);
+        }
+      }
+
+      function scoreCandidate(text, idx, confidence) {
+        let score = (confidence || 0) * 0.5 + (idx === 0 ? 0.35 : 0);
+        const reasons = [];
+        const matchedKeys = new Set();
+
+        if (state.correctionEngineCache) {
+          const { regex, variantMap } = state.correctionEngineCache;
+          regex.lastIndex = 0;
+          let m;
+          while ((m = regex.exec(text)) !== null) {
+            const key = m[0].toLowerCase();
+            if (matchedKeys.has("corr:" + key)) continue;
+            matchedKeys.add("corr:" + key);
+            const cands = variantMap.get(key);
+            if (cands && cands.length > 0) {
+              score += 5;
+              reasons.push(cands[0].rule.to);
+            }
+          }
+        }
+
+        const tokens = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+        for (const tok of tokens) {
+          if (matchedKeys.has("lex:" + tok)) continue;
+          const entry = singleWordWeights.get(tok);
+          if (entry) {
+            matchedKeys.add("lex:" + tok);
+            score += entry.weight >= 10 ? 8 : Math.min(4, entry.weight * 0.45);
+            reasons.push(entry.term);
+          }
+        }
+
+        for (const entry of phraseEntries) {
+          if (entry.regex.test(text)) {
+            score += entry.weight >= 10 ? 9 : Math.min(5, entry.weight * 0.6);
+            reasons.push(entry.term);
+          }
+        }
+
+        return { score, reasons };
+      }
+
+      let bestIdx = 0;
+      let bestEval = scoreCandidate(primary, 0, res[0].confidence);
+      const primaryScore = bestEval.score;
+
+      for (let i = 1; i < res.length; i++) {
+        const candidateText = String(res[i].transcript || "");
+        if (!candidateText.trim()) continue;
+        const candEval = scoreCandidate(candidateText, i, res[i].confidence);
+        if (candEval.score > bestEval.score) {
+          bestEval = candEval;
+          bestIdx = i;
+        }
+      }
+
+      if (bestIdx > 0 && bestEval.score >= primaryScore + 1.5 && bestEval.reasons.length > 0) {
+        return {
+          transcript: String(res[bestIdx].transcript || ""),
+          altIndex: bestIdx,
+          primary,
+          reason: bestEval.reasons.slice(0, 2).join(", ")
+        };
+      }
+
+      return { transcript: primary, altIndex: 0, primary, reason: "" };
+    }
+
+    /**
+     * Envia os top 120 termos médicos com boost via SpeechRecognitionPhrase,
+     * quando suportado pelo navegador (fallback seguro caso indisponível).
+     */
+    function syncSpeechPhrases(rec) {
+      if (!rec) return;
+      if (typeof window.SpeechRecognitionPhrase !== "function") return;
+      try {
+        const topTerms = state.lexiconTermList.slice(0, 120);
+        rec.phrases = topTerms.map(item =>
+          new window.SpeechRecognitionPhrase(item.term, Math.min(10, Math.max(1, Number(item.weight) || 5)))
+        );
+      } catch (err) {
+        // Ignora caso o navegador restrinja rec.phrases fora do modo local
+      }
     }
 
     /**
      * Identifica se uma linha é o título do exame (primeira linha não vazia)
-     * ou um título de campo do laudo (TÉCNICA, ACHADOS, OPINIÃO).
+     * ou um dos cabeçalhos obrigatórios: TÉCNICA, ACHADOS ou OPINIÃO.
      */
-    function isHeadingLine(lineText, lineIndex, firstNonEmptyIndex) {
-      const trimmed = lineText.trim();
+    function isHeadingLine(lineText, idx, firstNonEmptyIndex) {
+      const trimmed = (lineText || "").trim();
       if (!trimmed) return false;
-      // Nome do exame (primeira linha não vazia do laudo)
-      if (lineIndex === firstNonEmptyIndex && trimmed.length <= 140 && !trimmed.endsWith(".")) {
-        return true;
-      }
-      // Títulos dos campos do corpo do laudo: TÉCNICA, ACHADOS e OPINIÃO
-      if (/^(t[eé]cnica|achados|opini[aã]o)\s*:?\s*$/i.test(trimmed)) {
-        return true;
-      }
-      if (/^(t[eé]cnica|achados|opini[aã]o)\b[^.\n]{0,40}:\s*$/i.test(trimmed)) {
-        return true;
+      if (idx === firstNonEmptyIndex) return true;
+      return /^(TÉCNICA|ACHADOS|OPINIÃO)\s*:?$/i.test(trimmed);
+    }
+
+    /**
+     * Indica se o deslocamento de texto puro está em uma linha de título
+     * (nome do exame ou cabeçalhos TÉCNICA / ACHADOS / OPINIÃO).
+     */
+    function isHeadingLineAtOffset(fullText, offset) {
+      const lines = (fullText || "").split("\n");
+      const firstNonEmptyIndex = lines.findIndex(l => l.trim().length > 0);
+      let pos = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const lineEnd = pos + lines[i].length;
+        if (offset >= pos && offset <= lineEnd) {
+          return isHeadingLine(lines[i], i, firstNonEmptyIndex);
+        }
+        pos = lineEnd + 1;
       }
       return false;
     }
 
     /**
-     * Extrai o texto puro atual do editor contenteditable (linhas separadas por \n).
+     * Verifica se o trecho antes do cursor posiciona o texto no início de uma frase
+     * (início do laudo, início de linha ou após ponto final/interrogação/exclamação).
+     */
+    function isSentenceStartAt(textBefore) {
+      return (textBefore || "").trim().length === 0 || /(?:^|\n|[.?!])[ \t]*$/.test(textBefore || "");
+    }
+
+    /**
+     * Verifica se o texto inserido contém palavra e continua na mesma frase
+     * (não termina em quebra de linha ou pontuação de encerramento/abertura).
+     */
+    function continuesIntoNextWord(insertedText) {
+      if (!insertedText) return false;
+      if (!/[\p{L}\p{N}]/u.test(insertedText)) return false;
+      if (/(?:\n|[.?!])[ \t]*$/.test(insertedText)) return false;
+      if (/(?:[:;(])[ \t]*$/.test(insertedText)) return false;
+      return true;
+    }
+
+    /**
+     * Localiza a primeira palavra imediatamente após o cursor na mesma linha.
+     */
+    function findFirstWordAfterCursor(textAfter) {
+      const match = (textAfter || "").match(/^([ \t]*)([\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*)/u);
+      if (!match) return null;
+      return {
+        lead: match[1],
+        word: match[2],
+        offsetInAfter: match[1].length,
+        afterFromWord: (textAfter || "").slice(match[1].length)
+      };
+    }
+
+    /**
+     * Verifica se a antiga primeira palavra deve preservar maiúsculas
+     * (siglas sem acento como RM/TC/STIR, códigos com números como L4-L5 ou epônimos como Hoffa/CT-like).
+     */
+    function shouldPreserveOldFirstWordCase(word, afterFromWord = "") {
+      if (!word) return true;
+      if (!/^\p{Lu}/u.test(word)) return true;
+      if (/\d/.test(word)) return true;
+
+      // Mantém siglas de 2 a 6 letras sem acento (palavras de 1 letra como "A", "O", "É" vão para minúsculas)
+      const lettersOnly = word.replace(/-/g, "");
+      if (lettersOnly.length >= 2 && lettersOnly.length <= 6 && word === word.toUpperCase() && !/[ÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ]/.test(word)) {
+        return true;
+      }
+
+      // Preserva epônimos exatos ou compostos do glossário integrado
+      for (const ep of EPONYM_PACK) {
+        if (!/^\p{Lu}/u.test(ep.to)) continue;
+        if (ep.to === word) return true;
+        if (ep.to.includes(" ") && afterFromWord.startsWith(ep.to)) return true;
+      }
+
+      // Preserva termos próprios cadastrados pelo usuário nas Correções ativas
+      for (const rule of state.corrections) {
+        if (rule.enabled === false || !rule.to) continue;
+        const t = rule.to.trim();
+        if (!/^\p{Lu}/u.test(t)) continue;
+        if (t === word) return true;
+        if (t.includes(" ") && afterFromWord.startsWith(t)) return true;
+      }
+
+      return false;
+    }
+
+    /**
+     * Ajusta espaços antes e depois do texto inserido entre textBefore e textAfter,
+     * garantindo um único espaço entre palavras adjacentes sem duplicar espaços existentes.
+     */
+    function adjustBoundarySpacing(text, textBefore, textAfter) {
+      if (!text) return "";
+      let out = text;
+      const before = textBefore || "";
+      const after = textAfter || "";
+
+      // Remove espaço extra à direita se o texto seguinte já começar com espaço/tab ou pontuação que gruda à esquerda
+      if (/^[ \t]/.test(after) || /^[.,;:?!)\]}\-–—/]/.test(after)) {
+        out = out.replace(/[ \t]+$/, "");
+      }
+
+      // Remove espaço extra à esquerda se o texto anterior já terminar com espaço/tab
+      if (/[ \t]$/.test(before)) {
+        out = out.replace(/^[ \t]+/, "");
+      }
+
+      // Insere espaço à esquerda quando necessário
+      const startsWithNoSpaceBefore = /^[\s.,;:?!)\]}\-–—/]/.test(out);
+      const needsLeadingSpace =
+        before.length > 0 &&
+        !/[\s(\["'\/\-–—]$/.test(before) &&
+        !startsWithNoSpaceBefore &&
+        !(out.length === 1 && out === '"');
+
+      if (needsLeadingSpace) {
+        out = " " + out;
+      }
+
+      // Insere espaço à direita antes de outra palavra/abertura quando não houver espaço existente
+      if (after.length > 0) {
+        const afterStartsWithSpaceOrPunct = /^[\s.,;:?!)\]}\-–—/]/.test(after);
+        const endsWithSpaceOrOpening = /[\s(\[\/\-–—]$/.test(out);
+        const isSingleOpeningQuote = out.trim() === '"';
+        const endsWithWordOrSep =
+          /[\p{L}\p{N}%°).,;:?!\]]$/u.test(out) ||
+          (out.length > 1 && /[\p{L}\p{N})]"$/.test(out));
+
+        if (!afterStartsWithSpaceOrPunct && !endsWithSpaceOrOpening && !isSingleOpeningQuote && endsWithWordOrSep) {
+          out = out + " ";
+        }
+      }
+
+      return out;
+    }
+
+    /**
+     * Substitui caracteres em [start, end] (mesmo comprimento) diretamente nos nós de texto,
+     * preservando formatação inline (negrito, itálico, sublinhado).
+     */
+    function setTextRangePreservingFormat(start, end, replacement) {
+      if (end <= start || !replacement || replacement.length !== (end - start)) return;
+      const children = Array.from(els.editor.childNodes);
+      let pos = 0;
+
+      for (let i = 0; i < children.length; i++) {
+        if (i > 0) pos += 1;
+        const lineEl = children[i];
+        const lineLen = (lineEl.textContent || "").length;
+        const lineStart = pos;
+        const lineEnd = pos + lineLen;
+
+        if (lineEnd >= start && lineStart <= end) {
+          const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT, null);
+          let node;
+          let nodePos = lineStart;
+          while ((node = walker.nextNode())) {
+            const nodeLen = node.length;
+            const nodeEnd = nodePos + nodeLen;
+            const overlapStart = Math.max(start, nodePos);
+            const overlapEnd = Math.min(end, nodeEnd);
+            if (overlapEnd > overlapStart) {
+              const slice = replacement.slice(overlapStart - start, overlapEnd - start);
+              const localStart = overlapStart - nodePos;
+              const localLen = overlapEnd - overlapStart;
+              if (node.nodeValue.slice(localStart, localStart + localLen) !== slice) {
+                node.replaceData(localStart, localLen, slice);
+              }
+            }
+            nodePos = nodeEnd;
+          }
+        }
+        pos = lineEnd;
+      }
+    }
+
+    /**
+     * Se a inserção ocorrer no início da frase antes de outra palavra, coloca a antiga
+     * primeira palavra totalmente em minúsculas (e restaura em streaming caso a frase finalize).
+     */
+    function applyOldFirstWordCaseRule(insertStart, effectiveBefore, insertedText, newEnd, { existingPatch = null, isInterim = false, forceRestore = false } = {}) {
+      const fullTextAfterEdit = getEditorText();
+      const textAfter = fullTextAfterEdit.slice(newEnd);
+      const isHeading = isHeadingLineAtOffset(fullTextAfterEdit, insertStart);
+
+      if (forceRestore) {
+        if (existingPatch && textAfter.slice(existingPatch.lead.length, existingPatch.lead.length + existingPatch.lower.length) === existingPatch.lower) {
+          const wStart = newEnd + existingPatch.lead.length;
+          setTextRangePreservingFormat(wStart, wStart + existingPatch.orig.length, existingPatch.orig);
+        }
+        return null;
+      }
+
+      if (isHeading || !isSentenceStartAt(effectiveBefore)) {
+        return null;
+      }
+
+      const wordInfo = findFirstWordAfterCursor(textAfter);
+      if (!wordInfo) return null;
+
+      if (!continuesIntoNextWord(insertedText)) {
+        if (existingPatch && wordInfo.word === existingPatch.lower) {
+          const wStart = newEnd + wordInfo.offsetInAfter;
+          setTextRangePreservingFormat(wStart, wStart + existingPatch.orig.length, existingPatch.orig);
+        }
+        return null;
+      }
+
+      const origWord = (existingPatch && wordInfo.word === existingPatch.lower) ? existingPatch.orig : wordInfo.word;
+      if (shouldPreserveOldFirstWordCase(origWord, wordInfo.afterFromWord)) {
+        return null;
+      }
+
+      const lowerWord = origWord.toLowerCase();
+      if (lowerWord !== wordInfo.word) {
+        const wStart = newEnd + wordInfo.offsetInAfter;
+        setTextRangePreservingFormat(wStart, wStart + wordInfo.word.length, lowerWord);
+      }
+
+      return isInterim
+        ? { orig: origWord, lower: lowerWord, lead: wordInfo.lead }
+        : null;
+    }
+
+    /**
+     * Aplica o dicionário de correções memorizadas em passo único (incluindo variações separadas por "|"),
+     * respeitando fronteiras de palavras com acentos em Português.
+     */
+    function applyMemoryCorrections(text, { countInSession = false } = {}) {
+      if (!text) return { text: "", count: 0 };
+      if (!state.correctionEngineCache) {
+        rebuildCorrectionEngine();
+      }
+      if (!state.correctionEngineCache) {
+        return { text, count: 0 };
+      }
+
+      const { regex, variantMap } = state.correctionEngineCache;
+      regex.lastIndex = 0;
+      let totalReplaced = 0;
+
+      const result = text.replace(regex, (match) => {
+        const candidates = variantMap.get(match.toLowerCase());
+        if (!candidates || candidates.length === 0) return match;
+
+        // Prioriza regras caseSensitive que casem exatamente; senão usa a primeira regra case-insensitive
+        const chosen = candidates.find(c => c.rule.caseSensitive && c.variant === match)
+          || candidates.find(c => !c.rule.caseSensitive);
+        if (!chosen) return match;
+
+        const rule = chosen.rule;
+        let replacement = rule.to;
+
+        if (
+          !rule.caseSensitive &&
+          /^[A-ZÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ]/.test(match) &&
+          /^[a-záàâãéèêíïóôõöúçñ]/.test(rule.to) &&
+          rule.to.length > 2
+        ) {
+          replacement = rule.to.charAt(0).toUpperCase() + rule.to.slice(1);
+        }
+
+        if (replacement !== match) {
+          totalReplaced++;
+        }
+        return replacement;
+      });
+
+      if (countInSession && totalReplaced > 0) {
+        state.sessionCorrectionsCount += totalReplaced;
+        els.correctionsAppliedBadge.textContent = `${state.sessionCorrectionsCount} ${state.sessionCorrectionsCount === 1 ? "correção" : "correções"}`;
+        els.correctionsAppliedBadge.classList.remove("hidden");
+      }
+
+      return { text: result, count: totalReplaced };
+    }
+
+    /**
+     * Processador determinístico de ditado médico em pt-BR:
+     * - Comandos de pontuação, parágrafos, aspas, parênteses e "próximo campo"
+     * - Expansão de Macros de Voz e aplicação de Correções com Memória
+     * - Capitalização automática após parágrafos e pontos finais
+     */
+    function processMedicalDictation(rawText, textBefore, { isInterim = false, textAfter = "" } = {}) {
+      let text = (rawText || "").trim();
+      let lastCommand = null;
+
+      if (!text) {
+        return { text: "", trimBeforeCount: 0, lastCommand: null, action: null };
+      }
+
+      // Comando de navegação entre campos [...]
+      if (/^pr[oó]ximo\s+campo$/i.test(text)) {
+        return { text: "", trimBeforeCount: 0, lastCommand: "próximo campo", action: "NEXT_FIELD" };
+      }
+
+      // Expansão de Macros de Voz (quando o trecho coincide com o gatilho ou o contém)
+      if (!isInterim && state.macros.length > 0) {
+        const sortedMacros = [...state.macros].sort((a, b) => b.trigger.length - a.trigger.length);
+        for (const macro of sortedMacros) {
+          if (!macro.trigger) continue;
+          const mRegex = new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegex(macro.trigger.trim())}(?![\\p{L}\\p{N}_])`, "giu");
+          if (mRegex.test(text)) {
+            text = text.replace(mRegex, macro.text);
+            lastCommand = `macro: ${macro.trigger}`;
+          }
+        }
+      }
+
+      const paragraphBreak = els.chkDoubleParagraph.checked ? "\n\n" : "\n";
+
+      // Comandos de pontuação e quebra de linha (ordem do mais específico para o mais genérico)
+      const voiceCommands = [
+        { regex: /\bponto\s+(?:e\s+)?par[aá]grafo\b/gi, replace: ".\n", label: "ponto parágrafo" },
+        { regex: /\b(?:novo\s+)?par[aá]grafo\b/gi, replace: paragraphBreak, label: "parágrafo" },
+        { regex: /\b(?:nova\s+linha|pular\s+linha)\b/gi, replace: "\n", label: "nova linha" },
+        { regex: /\bponto\s+e\s+v[ií]rgula\b/gi, replace: "; ", label: "ponto e vírgula" },
+        { regex: /\bdois\s+pontos\b/gi, replace: ": ", label: "dois pontos" },
+        { regex: /\bponto\s+de\s+interroga[cç][aã]o\b/gi, replace: "? ", label: "interrogação" },
+        { regex: /\binterroga[cç][aã]o\b/gi, replace: "? ", label: "interrogação" },
+        { regex: /\bponto\s+final\b/gi, replace: ". ", label: "ponto final" },
+        { regex: /\bv[ií]rgula\b/gi, replace: ", ", label: "vírgula" },
+        { regex: /\b(?:abre|abrir)\s+par[eê]nteses?\b/gi, replace: "(", label: "abre parênteses" },
+        { regex: /\b(?:fecha|fechar)\s+par[eê]nteses?\b/gi, replace: ")", label: "fecha parênteses" },
+        { regex: /\b(?:abre|abrir)\s+aspas\b/gi, replace: '"', label: "abre aspas" },
+        { regex: /\b(?:fecha|fechar)\s+aspas\b/gi, replace: '"', label: "fecha aspas" },
+        { regex: /(?<!\d)\bponto\b(?!\s*\d)/gi, replace: ". ", label: "ponto" }
+      ];
+
+      for (const cmd of voiceCommands) {
+        if (cmd.regex.test(text)) {
+          lastCommand = cmd.label;
+          text = text.replace(cmd.regex, cmd.replace);
+        }
+      }
+
+      // Aplica dicionário de correções com memória
+      const corrRes = applyMemoryCorrections(text, { countInSession: !isInterim });
+      text = corrRes.text;
+
+      // Normaliza espaçamentos em torno de pontuações e quebras de linha
+      text = text
+        .replace(/[ \t]+([.,;:?)])/g, "$1")
+        .replace(/(\()[ \t]+/g, "$1")
+        .replace(/[ \t]*\n[ \t]*/g, "\n")
+        .replace(/([.,;:?])([^\s\n)"\d])/g, "$1 $2")
+        .replace(/ {2,}/g, " ");
+
+      // Verifica se deve remover espaços finais imediatamente antes do cursor
+      let trimBeforeCount = 0;
+      const startsWithNoSpaceBefore = /^([.,;:?)\n])/.test(text);
+      if (startsWithNoSpaceBefore) {
+        const trailingSpaces = (textBefore || "").match(/[ \t]+$/);
+        if (trailingSpaces) trimBeforeCount = trailingSpaces[0].length;
+      }
+
+      const effectiveBefore = trimBeforeCount > 0 ? textBefore.slice(0, -trimBeforeCount) : (textBefore || "");
+
+      // Capitalização automática após início de texto, parágrafo/linha ou ponto final/interrogação
+      const shouldCapStart = isSentenceStartAt(effectiveBefore);
+
+      if (shouldCapStart) {
+        text = text.replace(/^([\s("']*)([a-záàâãéèêíïóôõöúçñ])/, (_, prefix, ch) => prefix + ch.toUpperCase());
+      }
+
+      // Capitalização automática interna após quebras de linha ou pontos finais/interrogações
+      text = text.replace(/((?:\n|[.?!][ \t]+)[("']*)([a-záàâãéèêíïóôõöúçñ])/g, (_, prefix, ch) => prefix + ch.toUpperCase());
+
+      // Garante separação por espaço único antes e depois (sem duplicar espaços já existentes)
+      text = adjustBoundarySpacing(text, effectiveBefore, textAfter);
+
+      return { text, trimBeforeCount, lastCommand, action: null };
+    }
+
+    /**
+     * Retorna o texto puro completo do editor, preservando quebras de linha.
      */
     function getEditorText() {
       const children = Array.from(els.editor.childNodes);
       if (children.length === 0) return "";
-      const lines = [];
-      for (const node of children) {
-        if (node.nodeType === Node.TEXT_NODE) {
-          lines.push(node.textContent.replace(/\u200B/g, ""));
-        } else if (node.nodeType === Node.ELEMENT_NODE) {
-          if (node.tagName === "BR") {
-            lines.push("");
-          } else {
-            lines.push((node.textContent || "").replace(/\u200B/g, ""));
-          }
-        }
-      }
-      return lines.join("\n");
+      return children
+        .map(node => (node.textContent || "").replace(/\u200B/g, ""))
+        .join("\n");
     }
 
     /**
-     * Calcula o deslocamento de texto puro (start, end) da seleção atual no editor.
+     * Retorna os deslocamentos { start, end } da seleção atual em texto puro.
      */
     function getEditorSelection() {
-      const sel = window.getSelection();
       const fullLen = getEditorText().length;
-      if (!sel || sel.rangeCount === 0 || !els.editor.contains(sel.anchorNode)) {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) {
+        return { start: fullLen, end: fullLen };
+      }
+      const range = sel.getRangeAt(0);
+      if (!els.editor.contains(range.startContainer) || !els.editor.contains(range.endContainer)) {
         return { start: fullLen, end: fullLen };
       }
 
-      const range = sel.getRangeAt(0);
-      const getOffset = (targetNode, targetOffset) => {
+      function computeOffset(targetNode, targetOffset) {
         const children = Array.from(els.editor.childNodes);
-        if (targetNode === els.editor) {
-          let pos = 0;
-          for (let i = 0; i < Math.min(targetOffset, children.length); i++) {
-            if (i > 0) pos += 1;
-            const ch = children[i];
-            pos += (ch.nodeType === Node.ELEMENT_NODE && ch.tagName === "BR") ? 0 : (ch.textContent || "").length;
-          }
-          return pos;
-        }
+        let offset = 0;
 
-        let pos = 0;
         for (let i = 0; i < children.length; i++) {
-          if (i > 0) pos += 1;
-          const lineNode = children[i];
-          if (lineNode === targetNode) {
-            if (lineNode.nodeType === Node.TEXT_NODE) {
-              return pos + targetOffset;
-            }
-            let inner = 0;
-            for (let j = 0; j < Math.min(targetOffset, lineNode.childNodes.length); j++) {
-              const sub = lineNode.childNodes[j];
-              inner += (sub.nodeType === Node.ELEMENT_NODE && sub.tagName === "BR") ? 0 : (sub.textContent || "").length;
-            }
-            return pos + inner;
-          }
-          if (lineNode.contains && lineNode.contains(targetNode)) {
-            const pre = document.createRange();
-            pre.selectNodeContents(lineNode);
-            pre.setEnd(targetNode, targetOffset);
-            return pos + pre.toString().length;
-          }
-          pos += (lineNode.nodeType === Node.ELEMENT_NODE && lineNode.tagName === "BR") ? 0 : (lineNode.textContent || "").length;
-        }
-        return pos;
-      };
+          if (i > 0) offset += 1;
+          const lineEl = children[i];
 
-      const start = getOffset(range.startContainer, range.startOffset);
-      const end = getOffset(range.endContainer, range.endOffset);
+          if (targetNode === lineEl) {
+            for (let c = 0; c < targetOffset && c < lineEl.childNodes.length; c++) {
+              offset += (lineEl.childNodes[c].textContent || "").replace(/\u200B/g, "").length;
+            }
+            return offset;
+          }
+
+          if (lineEl.contains(targetNode)) {
+            const preRange = document.createRange();
+            preRange.selectNodeContents(lineEl);
+            preRange.setEnd(targetNode, targetOffset);
+            offset += preRange.toString().replace(/\u200B/g, "").length;
+            return offset;
+          }
+
+          offset += (lineEl.textContent || "").replace(/\u200B/g, "").length;
+        }
+        return offset;
+      }
+
+      const start = computeOffset(range.startContainer, range.startOffset);
+      const end = computeOffset(range.endContainer, range.endOffset);
       return start <= end ? { start, end } : { start: end, end: start };
+    }
+
+    /**
+     * Localiza o nó DOM e o deslocamento interno correspondentes a um índice de texto puro.
+     */
+    function getDomPositionFromOffset(target) {
+      const children = Array.from(els.editor.childNodes);
+      if (children.length === 0) return null;
+
+      let pos = 0;
+      const clamped = Math.max(0, target);
+      for (let i = 0; i < children.length; i++) {
+        if (i > 0) pos += 1;
+        const lineEl = children[i];
+        const lineLen = (lineEl.textContent || "").length;
+        if (clamped <= pos + lineLen) {
+          let local = Math.max(0, clamped - pos);
+          const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT, null);
+          let textNode;
+          while ((textNode = walker.nextNode())) {
+            if (local <= textNode.length) {
+              return { node: textNode, offset: local, lineEl };
+            }
+            local -= textNode.length;
+          }
+          return { node: lineEl, offset: 0, lineEl };
+        }
+        pos += lineLen;
+      }
+
+      const last = children[children.length - 1];
+      const walker = document.createTreeWalker(last, NodeFilter.SHOW_TEXT, null);
+      let lastText = null;
+      let t;
+      while ((t = walker.nextNode())) lastText = t;
+      if (lastText) return { node: lastText, offset: lastText.length, lineEl: last };
+      return { node: last, offset: 0, lineEl: last };
     }
 
     /**
      * Posiciona o cursor ou seleção no editor a partir de deslocamentos de texto puro.
      */
     function setEditorSelection(start, end = start) {
-      const children = Array.from(els.editor.childNodes);
-      if (children.length === 0) return;
+      const startPos = getDomPositionFromOffset(start);
+      const endPos = getDomPositionFromOffset(end);
+      if (!startPos || !endPos) return;
 
-      const findPos = (target) => {
-        let pos = 0;
-        for (let i = 0; i < children.length; i++) {
-          if (i > 0) pos += 1;
-          const lineEl = children[i];
-          const lineLen = (lineEl.textContent || "").length;
-          if (target <= pos + lineLen) {
-            let local = Math.max(0, target - pos);
-            const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT, null);
-            let textNode;
-            while ((textNode = walker.nextNode())) {
-              if (local <= textNode.length) {
-                return { node: textNode, offset: local };
-              }
-              local -= textNode.length;
-            }
-            return { node: lineEl, offset: 0 };
-          }
-          pos += lineLen;
-        }
-        const last = children[children.length - 1];
-        const walker = document.createTreeWalker(last, NodeFilter.SHOW_TEXT, null);
-        let lastText = null;
-        let t;
-        while ((t = walker.nextNode())) lastText = t;
-        if (lastText) return { node: lastText, offset: lastText.length };
-        return { node: last, offset: 0 };
-      };
-
-      const startPos = findPos(Math.max(0, start));
-      const endPos = findPos(Math.max(0, end));
       const range = document.createRange();
       range.setStart(startPos.node, startPos.offset);
       range.setEnd(endPos.node, endPos.offset);
@@ -1316,6 +1883,72 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(range);
+    }
+
+    /**
+     * Sincroniza classes e maiúsculas dos títulos (nome do exame, TÉCNICA, ACHADOS, OPINIÃO)
+     * sem destruir formatação inline (negrito, itálico, sublinhado) no corpo do laudo.
+     */
+    function syncHeadingLines() {
+      const rawChildren = Array.from(els.editor.childNodes);
+      if (rawChildren.length === 0) {
+        els.editor.innerHTML = `<div class="report-line"><br></div>`;
+      } else {
+        for (const node of rawChildren) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            const div = document.createElement("div");
+            div.className = "report-line";
+            node.replaceWith(div);
+            if (node.textContent) div.appendChild(node);
+            else div.appendChild(document.createElement("br"));
+          } else if (node.nodeType === Node.ELEMENT_NODE) {
+            if (node.tagName === "BR") {
+              const div = document.createElement("div");
+              div.className = "report-line";
+              node.replaceWith(div);
+              div.appendChild(document.createElement("br"));
+            } else {
+              node.classList.add("report-line");
+              if (!node.textContent && !node.querySelector("br")) {
+                node.appendChild(document.createElement("br"));
+              }
+            }
+          }
+        }
+      }
+
+      const lineEls = Array.from(els.editor.children);
+      const lineTexts = lineEls.map(el => (el.textContent || "").replace(/\u200B/g, ""));
+      const firstNonEmptyIndex = lineTexts.findIndex(t => t.trim().length > 0);
+
+      lineEls.forEach((lineEl, idx) => {
+        const txt = lineTexts[idx];
+        const isExamTitle = idx === firstNonEmptyIndex && txt.trim().length > 0;
+        if (isExamTitle) {
+          lineEl.classList.add("report-exam-title");
+          lineEl.style.textAlign = "center";
+        } else if (lineEl.classList.contains("report-exam-title")) {
+          // Remove o alinhamento automático se a linha deixar de ser o título do laudo
+          lineEl.classList.remove("report-exam-title");
+          if (lineEl.style.textAlign === "center") lineEl.style.textAlign = "";
+        }
+
+        if (isHeadingLine(txt, idx, firstNonEmptyIndex)) {
+          lineEl.classList.add("report-heading");
+          const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT, null);
+          let tNode;
+          while ((tNode = walker.nextNode())) {
+            const upper = tNode.nodeValue.toUpperCase();
+            if (tNode.nodeValue !== upper) tNode.nodeValue = upper;
+          }
+        } else {
+          lineEl.classList.remove("report-heading");
+        }
+      });
+
+      const fullText = lineTexts.join("\n");
+      els.editor.dataset.empty = fullText.trim().length === 0 ? "true" : "false";
+      updateWordCount();
     }
 
     /**
@@ -1333,6 +1966,9 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         }
         if (isHeadingLine(line, idx, firstNonEmptyIndex)) {
           const upper = line.toUpperCase();
+          if (idx === firstNonEmptyIndex) {
+            return `<div class="report-line report-heading report-exam-title" style="text-align: center;"><strong>${escapeHtml(upper)}</strong></div>`;
+          }
           return `<div class="report-line report-heading"><strong>${escapeHtml(upper)}</strong></div>`;
         }
         return `<div class="report-line">${escapeHtml(line)}</div>`;
@@ -1343,22 +1979,22 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       updateWordCount();
     }
 
-    function pushUndoSnapshot(text, cursorPos) {
-      if (text === state.lastSavedSnapshot) return;
-      state.undoStack.push({ text: state.lastSavedSnapshot, pos: cursorPos });
+    function pushUndoSnapshot(html, cursorPos) {
+      if (html === state.lastSavedSnapshot) return;
+      state.undoStack.push({ html: state.lastSavedSnapshot, pos: cursorPos });
       if (state.undoStack.length > 60) state.undoStack.shift();
-      state.lastSavedSnapshot = text;
+      state.lastSavedSnapshot = html;
     }
 
     function setEditorText(newText, { saveUndo = true, cursorAt = null } = {}) {
-      const current = getEditorText();
-      if (saveUndo) pushUndoSnapshot(current, getEditorSelection().start);
+      const currentHtml = els.editor.innerHTML;
+      if (saveUndo) pushUndoSnapshot(currentHtml, getEditorSelection().start);
       renderEditorContent(newText);
-      const finalText = getEditorText();
-      state.lastSavedSnapshot = finalText;
+      state.lastSavedSnapshot = els.editor.innerHTML;
       if (cursorAt !== null) {
         setEditorSelection(cursorAt, cursorAt);
       }
+      updateFormatButtonsState();
     }
 
     function undoEditor() {
@@ -1367,11 +2003,169 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         return;
       }
       const snap = state.undoStack.pop();
-      renderEditorContent(snap.text);
-      state.lastSavedSnapshot = getEditorText();
+      els.editor.innerHTML = snap.html;
+      syncHeadingLines();
+      state.lastSavedSnapshot = els.editor.innerHTML;
       els.editor.focus();
       setEditorSelection(snap.pos, snap.pos);
+      updateFormatButtonsState();
     }
+
+    /**
+     * Aplica formatação básica (bold, italic, underline) à seleção atual do editor.
+     */
+    function applyFormat(command) {
+      els.editor.focus();
+      const sel = getEditorSelection();
+      pushUndoSnapshot(els.editor.innerHTML, sel.start);
+      document.execCommand(command, false, null);
+      syncHeadingLines();
+      state.lastSavedSnapshot = els.editor.innerHTML;
+      updateFormatButtonsState();
+    }
+
+    /**
+     * Atualiza o destaque visual dos botões B / I / U conforme a seleção atual.
+     */
+    function updateFormatButtonsState() {
+      const activeInEditor = document.activeElement === els.editor ||
+        (window.getSelection()?.anchorNode && els.editor.contains(window.getSelection().anchorNode));
+      document.querySelectorAll(".fmt-btn").forEach(btn => {
+        const cmd = btn.dataset.fmt;
+        let isActive = false;
+        if (activeInEditor) {
+          try { isActive = document.queryCommandState(cmd); } catch (e) {}
+        }
+        btn.classList.toggle("bg-blue-600", isActive);
+        btn.classList.toggle("text-white", isActive);
+        btn.classList.toggle("hover:bg-blue-500", isActive);
+        btn.classList.toggle("text-slate-700", !isActive);
+        btn.classList.toggle("dark:text-slate-200", !isActive);
+      });
+      updateAlignButtonsState();
+    }
+
+    /**
+     * Retorna os elementos de linha (.report-line) abrangidos pelo cursor ou seleção atual.
+     */
+    function getSelectedReportLines() {
+      const lines = Array.from(els.editor.children).filter(el => el.nodeType === Node.ELEMENT_NODE);
+      if (lines.length === 0) return [];
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return [];
+      const range = sel.getRangeAt(0);
+      if (!els.editor.contains(range.startContainer) || !els.editor.contains(range.endContainer)) {
+        return [];
+      }
+
+      const { start, end } = getEditorSelection();
+      const matched = [];
+      let pos = 0;
+
+      for (let i = 0; i < lines.length; i++) {
+        const lineEl = lines[i];
+        const lineLen = (lineEl.textContent || "").replace(/\u200B/g, "").length;
+        const lineStart = pos;
+        const lineEnd = pos + lineLen;
+
+        if (start === end) {
+          if (start >= lineStart && start <= lineEnd) {
+            matched.push(lineEl);
+            break;
+          }
+        } else {
+          const overlaps = (start < lineEnd && end > lineStart) || (lineLen === 0 && start <= lineStart && end > lineStart);
+          if (overlaps) {
+            matched.push(lineEl);
+          }
+        }
+        pos = lineEnd + 1;
+      }
+
+      return matched;
+    }
+
+    /**
+     * Aplica alinhamento (left, center, right) às linhas selecionadas,
+     * mantendo o título do laudo sempre centralizado.
+     */
+    function applyAlignment(align) {
+      els.editor.focus();
+      const targetLines = getSelectedReportLines();
+      if (targetLines.length === 0) return;
+
+      const sel = getEditorSelection();
+      pushUndoSnapshot(els.editor.innerHTML, sel.start);
+
+      let skippedTitle = false;
+      targetLines.forEach(lineEl => {
+        if (lineEl.classList.contains("report-exam-title")) {
+          lineEl.style.textAlign = "center";
+          if (align !== "center") skippedTitle = true;
+          return;
+        }
+        lineEl.style.textAlign = align;
+      });
+
+      syncHeadingLines();
+      state.lastSavedSnapshot = els.editor.innerHTML;
+      setEditorSelection(sel.start, sel.end);
+      updateFormatButtonsState();
+
+      if (skippedTitle && targetLines.length === 1) {
+        showToast("O título do laudo permanece sempre centralizado.", "info");
+      }
+    }
+
+    /**
+     * Atualiza o destaque visual dos botões de alinhamento conforme a seleção atual.
+     */
+    function updateAlignButtonsState() {
+      const targetLines = getSelectedReportLines();
+      let activeAlign = null;
+      if (targetLines.length > 0) {
+        const alignOf = (el) => {
+          if (el.classList.contains("report-exam-title")) return "center";
+          const raw = el.style.textAlign;
+          return (raw === "center" || raw === "right") ? raw : "left";
+        };
+        const first = alignOf(targetLines[0]);
+        if (targetLines.every(el => alignOf(el) === first)) {
+          activeAlign = first;
+        }
+      }
+
+      document.querySelectorAll(".align-btn").forEach(btn => {
+        const isActive = activeAlign === btn.dataset.align;
+        btn.classList.toggle("bg-blue-600", isActive);
+        btn.classList.toggle("text-white", isActive);
+        btn.classList.toggle("hover:bg-blue-500", isActive);
+        btn.classList.toggle("hover:bg-slate-200", !isActive);
+        btn.classList.toggle("dark:hover:bg-slate-700", !isActive);
+        btn.classList.toggle("text-slate-700", !isActive);
+        btn.classList.toggle("dark:text-slate-200", !isActive);
+      });
+    }
+
+    document.querySelectorAll(".fmt-btn").forEach(btn => {
+      btn.addEventListener("mousedown", (e) => {
+        // Evita perder a seleção do editor ao clicar nos botões de formatação
+        e.preventDefault();
+      });
+      btn.addEventListener("click", () => {
+        applyFormat(btn.dataset.fmt);
+      });
+    });
+
+    document.querySelectorAll(".align-btn").forEach(btn => {
+      btn.addEventListener("mousedown", (e) => {
+        // Evita perder a seleção do editor ao clicar nos botões de alinhamento
+        e.preventDefault();
+      });
+      btn.addEventListener("click", () => {
+        applyAlignment(btn.dataset.align);
+      });
+    });
 
     function updateWordCount() {
       const fullText = getEditorText();
@@ -1388,18 +2182,107 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
     }
 
     /**
-     * Aplica texto no editor substituindo [start, end], mantendo títulos em
-     * MAIÚSCULAS + NEGRITO e preservando o scroll.
+     * Substitui o intervalo [start, end] diretamente no DOM preservando negrito,
+     * itálico e sublinhado no restante do laudo e mantendo títulos em MAIÚSCULAS + NEGRITO.
      */
     function replaceEditorRange(start, end, newText, { saveUndo = false } = {}) {
       const scrollTop = els.editor.parentElement?.parentElement?.scrollTop || 0;
-      const val = getEditorText();
-      if (saveUndo) pushUndoSnapshot(val, start);
-      const updated = val.slice(0, start) + newText + val.slice(end);
-      renderEditorContent(updated);
+      if (saveUndo) pushUndoSnapshot(els.editor.innerHTML, start);
+
+      if (els.editor.childNodes.length === 0) {
+        renderEditorContent(newText);
+        const newCursorPos = newText.length;
+        setEditorSelection(newCursorPos, newCursorPos);
+        if (saveUndo) state.lastSavedSnapshot = els.editor.innerHTML;
+        return;
+      }
+
+      const startPos = getDomPositionFromOffset(start);
+      const endPos = getDomPositionFromOffset(end);
+      if (!startPos || !endPos) {
+        const val = getEditorText();
+        renderEditorContent(val.slice(0, start) + newText + val.slice(end));
+        setEditorSelection(start + newText.length, start + newText.length);
+        if (saveUndo) state.lastSavedSnapshot = els.editor.innerHTML;
+        return;
+      }
+
+      const startLine = startPos.lineEl;
+      const endLine = endPos.lineEl;
+      const parts = newText.split("\n");
+
+      if (startLine === endLine && parts.length === 1) {
+        // Substituição inline na mesma linha: preserva toda a formatação existente
+        const range = document.createRange();
+        range.setStart(startPos.node, startPos.offset);
+        range.setEnd(endPos.node, endPos.offset);
+        range.deleteContents();
+        if (newText.length > 0) {
+          const br = startLine.querySelector("br");
+          if (br && !startLine.textContent) br.remove();
+          range.insertNode(document.createTextNode(newText));
+        }
+        if (!startLine.textContent && !startLine.querySelector("br")) {
+          startLine.appendChild(document.createElement("br"));
+        }
+      } else {
+        // Substituição com quebra de linha ou seleção multilinha
+        const tailRange = document.createRange();
+        tailRange.setStart(endPos.node, endPos.offset);
+        tailRange.setEnd(endLine, endLine.childNodes.length);
+        const tailFrag = tailRange.extractContents();
+
+        const headDelRange = document.createRange();
+        headDelRange.setStart(startPos.node, startPos.offset);
+        headDelRange.setEnd(startLine, startLine.childNodes.length);
+        headDelRange.deleteContents();
+
+        if (startLine !== endLine) {
+          let cur = startLine.nextSibling;
+          while (cur) {
+            const next = cur.nextSibling;
+            cur.remove();
+            if (cur === endLine) break;
+            cur = next;
+          }
+        }
+
+        if (parts[0].length > 0) {
+          const br = startLine.querySelector("br");
+          if (br && !startLine.textContent) br.remove();
+          startLine.appendChild(document.createTextNode(parts[0]));
+        }
+
+        if (parts.length === 1) {
+          startLine.appendChild(tailFrag);
+        } else {
+          let prevLine = startLine;
+          for (let i = 1; i < parts.length; i++) {
+            const div = document.createElement("div");
+            div.className = "report-line";
+            if (parts[i].length > 0) {
+              div.appendChild(document.createTextNode(parts[i]));
+            }
+            if (i === parts.length - 1) {
+              div.appendChild(tailFrag);
+            }
+            if (!div.textContent && !div.querySelector("br")) {
+              div.appendChild(document.createElement("br"));
+            }
+            prevLine.after(div);
+            prevLine = div;
+          }
+        }
+
+        if (!startLine.textContent && !startLine.querySelector("br")) {
+          startLine.appendChild(document.createElement("br"));
+        }
+      }
+
+      syncHeadingLines();
       const newCursorPos = start + newText.length;
       setEditorSelection(newCursorPos, newCursorPos);
-      if (saveUndo) state.lastSavedSnapshot = getEditorText();
+      if (saveUndo) state.lastSavedSnapshot = els.editor.innerHTML;
       if (els.editor.parentElement?.parentElement) {
         els.editor.parentElement.parentElement.scrollTop = scrollTop;
       }
@@ -1409,20 +2292,98 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
     els.editor.addEventListener("compositionstart", () => { state.isComposing = true; });
     els.editor.addEventListener("compositionend", () => {
       state.isComposing = false;
+      state.recentlyTypedWord = true;
       const sel = getEditorSelection();
-      renderEditorContent(getEditorText());
+      syncHeadingLines();
       setEditorSelection(sel.start, sel.end);
     });
 
     els.editor.addEventListener("mousedown", () => {
       state.interimStart = null;
       state.interimLength = 0;
+      state.interimCasePatch = null;
+      state.recentlyTypedWord = false;
     });
 
     els.editor.addEventListener("keydown", (e) => {
       if (e.key !== "F2" && e.key !== "F4") {
         state.interimStart = null;
         state.interimLength = 0;
+        state.interimCasePatch = null;
+      }
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Escape"].includes(e.key)) {
+        state.recentlyTypedWord = false;
+      }
+      // Ao pressionar Espaço após digitar uma palavra antes de outra:
+      // - Evita segundo espaço se já houver espaço à direita
+      // - No início da frase, capitaliza a nova palavra e reduz a antiga primeira palavra para minúsculas
+      if (e.key === " " && !e.ctrlKey && !e.metaKey && !e.altKey && !state.isComposing) {
+        const sel = getEditorSelection();
+        if (sel.start === sel.end) {
+          const fullText = getEditorText();
+          const textBefore = fullText.slice(0, sel.start);
+          const textAfter = fullText.slice(sel.end);
+          const isHeading = isHeadingLineAtOffset(fullText, sel.start);
+          const prevMatch = textBefore.match(/(^|[^\p{L}\p{N}-])([\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*)$/u);
+          const hasSpaceAfter = /^[ \t]/.test(textAfter);
+          const hasWordAfter = /^[ \t]*[\p{L}\p{N}]/u.test(textAfter);
+
+          if (prevMatch && hasWordAfter) {
+            const typedWord = prevMatch[2];
+            const wordStart = sel.start - typedWord.length;
+            const beforeWord = fullText.slice(0, wordStart);
+            const atSentenceStart = !isHeading && isSentenceStartAt(beforeWord);
+            const shouldFixCase = atSentenceStart && state.recentlyTypedWord;
+
+            if (hasSpaceAfter || shouldFixCase) {
+              e.preventDefault();
+              pushUndoSnapshot(els.editor.innerHTML, sel.start);
+
+              let newCursor = sel.start;
+              if (hasSpaceAfter) {
+                newCursor = sel.start + 1;
+              } else {
+                replaceEditorRange(sel.start, sel.end, " ", { saveUndo: false });
+                newCursor = sel.start + 1;
+              }
+
+              if (shouldFixCase) {
+                if (/^[a-záàâãéèêíïóôõöúçñ]/.test(typedWord)) {
+                  const capWord = typedWord.charAt(0).toUpperCase() + typedWord.slice(1);
+                  setTextRangePreservingFormat(wordStart, sel.start, capWord);
+                }
+                applyOldFirstWordCaseRule(wordStart, beforeWord, typedWord + " ", newCursor);
+              }
+
+              state.recentlyTypedWord = false;
+              syncHeadingLines();
+              state.lastSavedSnapshot = els.editor.innerHTML;
+              setEditorSelection(newCursor, newCursor);
+              updateFormatButtonsState();
+              return;
+            }
+          }
+        }
+        state.recentlyTypedWord = false;
+      }
+      // Atalhos de formatação básica: Ctrl+B (Negrito), Ctrl+I (Itálico), Ctrl+U (Sublinhado)
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const key = e.key.toLowerCase();
+        if (key === "b") {
+          e.preventDefault();
+          applyFormat("bold");
+          return;
+        }
+        if (key === "i") {
+          e.preventDefault();
+          applyFormat("italic");
+          return;
+        }
+        if (key === "u") {
+          e.preventDefault();
+          applyFormat("underline");
+          return;
+        }
       }
       // Ctrl+Z customizado para o editor rico
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
@@ -1443,23 +2404,50 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       const pasted = (e.clipboardData || window.clipboardData).getData("text/plain");
       if (!pasted) return;
       const sel = getEditorSelection();
-      replaceEditorRange(sel.start, sel.end, pasted, { saveUndo: true });
+      const fullText = getEditorText();
+      const textBefore = fullText.slice(0, sel.start);
+      const textAfter = fullText.slice(sel.end);
+      const isHeading = isHeadingLineAtOffset(fullText, sel.start);
+
+      let textToInsert = pasted.replace(/\r\n?/g, "\n");
+      if (textToInsert.trim().length > 0) {
+        if (!isHeading && isSentenceStartAt(textBefore)) {
+          textToInsert = textToInsert.replace(/^([\s("']*)([a-záàâãéèêíïóôõöúçñ])/, (_, prefix, ch) => prefix + ch.toUpperCase());
+        }
+        textToInsert = adjustBoundarySpacing(textToInsert, textBefore, textAfter);
+      }
+
+      replaceEditorRange(sel.start, sel.end, textToInsert, { saveUndo: true });
+      const newEnd = sel.start + textToInsert.length;
+      if (textToInsert.trim().length > 0) {
+        applyOldFirstWordCaseRule(sel.start, textBefore, textToInsert, newEnd);
+      }
+      state.recentlyTypedWord = false;
+      state.lastSavedSnapshot = els.editor.innerHTML;
+      setEditorSelection(newEnd, newEnd);
     });
 
     let inputUndoTimer = null;
-    els.editor.addEventListener("input", () => {
+    els.editor.addEventListener("input", (e) => {
       if (state.isComposing) {
         updateWordCount();
         return;
       }
+      if (e && typeof e.inputType === "string") {
+        if (e.inputType.startsWith("insert") && e.data !== " ") {
+          state.recentlyTypedWord = true;
+        } else if (e.data === " " || e.inputType === "insertParagraph" || e.inputType === "insertLineBreak") {
+          state.recentlyTypedWord = false;
+        }
+      }
       const sel = getEditorSelection();
-      const text = getEditorText();
-      renderEditorContent(text);
+      syncHeadingLines();
       setEditorSelection(sel.start, sel.end);
+      updateFormatButtonsState();
 
       clearTimeout(inputUndoTimer);
       inputUndoTimer = setTimeout(() => {
-        pushUndoSnapshot(getEditorText(), sel.start);
+        pushUndoSnapshot(els.editor.innerHTML, sel.start);
       }, 600);
     });
 
@@ -1541,6 +2529,9 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       rec.lang = "pt-BR";
       rec.continuous = true;
       rec.interimResults = true;
+      rec.maxAlternatives = 5;
+
+      syncSpeechPhrases(rec);
 
       rec.onstart = () => {
         state.isRecording = true;
@@ -1550,14 +2541,30 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       rec.onresult = (event) => {
         let finalTranscript = "";
         let interimTranscript = "";
+        let rerankMeta = null;
 
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const res = event.results[i];
+          const picked = selectBestAlternative(res);
           if (res.isFinal) {
-            finalTranscript += res[0].transcript;
+            finalTranscript += picked.transcript;
+            if (picked.altIndex > 0) {
+              rerankMeta = picked;
+            }
           } else {
-            interimTranscript += res[0].transcript;
+            interimTranscript += picked.transcript;
+            if (!rerankMeta && picked.altIndex > 0) {
+              rerankMeta = picked;
+            }
           }
+        }
+
+        // Atualiza selo visual quando maxAlternatives escolhe um termo médico melhor que res[0]
+        if (rerankMeta && els.altRerankBadge) {
+          if (finalTranscript) state.altOverridesCount++;
+          els.altRerankBadge.textContent = `Alt #${rerankMeta.altIndex + 1}`;
+          els.altRerankBadge.title = `Re-ranqueado (${rerankMeta.reason}): "${rerankMeta.primary}" → "${rerankMeta.transcript.trim()}"`;
+          els.altRerankBadge.classList.remove("hidden");
         }
 
         // Atualiza monitor inferior
@@ -1578,26 +2585,45 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
 
           const baseStart = state.interimStart;
           const baseEnd = state.interimStart + state.interimLength;
-          const textBefore = getEditorText().slice(0, baseStart);
+          const fullText = getEditorText();
+          const textBefore = fullText.slice(0, baseStart);
+          const textAfter = fullText.slice(baseEnd);
 
-          const processed = processMedicalDictation(finalTranscript, textBefore, { isInterim: false });
+          const processed = processMedicalDictation(finalTranscript, textBefore, { isInterim: false, textAfter });
           if (processed.lastCommand) showCommandBadge(processed.lastCommand);
 
           if (processed.action === "NEXT_FIELD") {
+            // Restaura maiúscula original caso um trecho provisório anterior a tenha reduzido
+            if (state.interimCasePatch) {
+              applyOldFirstWordCaseRule(baseStart, textBefore, "", baseEnd, {
+                existingPatch: state.interimCasePatch,
+                forceRestore: true
+              });
+            }
             // Remove texto provisório se houver e pula para o próximo campo [...]
             replaceEditorRange(baseStart, baseEnd, "", { saveUndo: true });
             state.interimStart = null;
             state.interimLength = 0;
+            state.interimCasePatch = null;
             selectNextBracketField(false);
             return;
           }
 
           const actualStart = Math.max(0, baseStart - processed.trimBeforeCount);
+          const effectiveBefore = textBefore.slice(0, actualStart);
           replaceEditorRange(actualStart, baseEnd, processed.text, { saveUndo: true });
+          const newEnd = actualStart + processed.text.length;
+          applyOldFirstWordCaseRule(actualStart, effectiveBefore, processed.text, newEnd, {
+            existingPatch: state.interimCasePatch,
+            isInterim: false
+          });
+          state.lastSavedSnapshot = els.editor.innerHTML;
+          setEditorSelection(newEnd, newEnd);
 
           // Reseta âncora provisória para o próximo bloco
           state.interimStart = null;
           state.interimLength = 0;
+          state.interimCasePatch = null;
         }
 
         // 2. Se houver trecho PROVISÓRIO, atualiza em tempo real palavra por palavra
@@ -1610,9 +2636,11 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
 
           const baseStart = state.interimStart;
           const baseEnd = state.interimStart + state.interimLength;
-          const textBefore = getEditorText().slice(0, baseStart);
+          const fullText = getEditorText();
+          const textBefore = fullText.slice(0, baseStart);
+          const textAfter = fullText.slice(baseEnd);
 
-          const processed = processMedicalDictation(interimTranscript, textBefore, { isInterim: true });
+          const processed = processMedicalDictation(interimTranscript, textBefore, { isInterim: true, textAfter });
           if (processed.lastCommand) showCommandBadge(processed.lastCommand);
 
           if (processed.action === "NEXT_FIELD") {
@@ -1620,7 +2648,14 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
           }
 
           const actualStart = Math.max(0, baseStart - processed.trimBeforeCount);
+          const effectiveBefore = textBefore.slice(0, actualStart);
           replaceEditorRange(actualStart, baseEnd, processed.text, { saveUndo: false });
+          const newEnd = actualStart + processed.text.length;
+          state.interimCasePatch = applyOldFirstWordCaseRule(actualStart, effectiveBefore, processed.text, newEnd, {
+            existingPatch: state.interimCasePatch,
+            isInterim: true
+          });
+          setEditorSelection(newEnd, newEnd);
 
           // Atualiza o intervalo provisório para a próxima atualização de streaming
           state.interimStart = actualStart;
@@ -1632,6 +2667,14 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
           showToast("Permissão de microfone negada.", "error");
           stopDictation();
+        } else if (event.error === "language-not-supported" && rec.processLocally) {
+          // Fallback automático para modo nuvem caso o pacote local pt-BR não esteja disponível
+          rec.processLocally = false;
+          state.localBiasActive = false;
+          state.useLocalBiasing = false;
+          localStorage.setItem(STORAGE_KEYS.USE_LOCAL_BIAS, "0");
+          updateLocalBiasButtonUI();
+          showToast("Pacote local pt-BR indisponível; voltando ao modo nuvem + maxAlternatives.", "warning");
         } else if (event.error !== "no-speech" && event.error !== "aborted") {
           console.warn("SpeechRecognition error:", event.error);
         }
@@ -1642,6 +2685,7 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         if (state.isRecording) {
           state.interimStart = null;
           state.interimLength = 0;
+          state.interimCasePatch = null;
           setTimeout(() => {
             if (state.isRecording) {
               try { rec.start(); } catch (e) {}
@@ -1658,9 +2702,37 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         state.recognition = initSpeechRecognition();
         if (!state.recognition) return;
       }
+
+      // Garante vocabulário/phrases atualizados antes de iniciar a sessão
+      rebuildMedicalLexicon();
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (state.useLocalBiasing && SpeechRecognition && typeof SpeechRecognition.available === "function") {
+        try {
+          const status = await SpeechRecognition.available({ langs: ["pt-BR"], processLocally: true });
+          if (status === "available") {
+            state.recognition.processLocally = true;
+            state.localBiasActive = true;
+          } else {
+            state.recognition.processLocally = false;
+            state.localBiasActive = false;
+          }
+        } catch (e) {
+          state.recognition.processLocally = false;
+          state.localBiasActive = false;
+        }
+      } else {
+        try { state.recognition.processLocally = false; } catch (e) {}
+        state.localBiasActive = false;
+      }
+
+      syncSpeechPhrases(state.recognition);
+      updateLocalBiasButtonUI();
+
       state.isRecording = true;
       state.interimStart = null;
       state.interimLength = 0;
+      state.interimCasePatch = null;
       els.editor.focus();
       setMicUI(true);
       startVoiceMeter();
@@ -1675,6 +2747,7 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       state.isRecording = false;
       state.interimStart = null;
       state.interimLength = 0;
+      state.interimCasePatch = null;
       if (state.recognition) {
         try { state.recognition.stop(); } catch (e) {}
       }
@@ -1726,6 +2799,8 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       setEditorSelection(target.start, target.end);
       state.interimStart = null;
       state.interimLength = 0;
+      state.interimCasePatch = null;
+      state.recentlyTypedWord = false;
       return true;
     }
 
@@ -1764,11 +2839,27 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         selectNextBracketField(true);
         return;
       }
-      // Tab no editor -> pula para próximo campo [...] se houver
-      if (e.key === "Tab" && document.activeElement === els.editor && /\[[^\]]+\]/.test(getEditorText())) {
-        e.preventDefault();
-        selectNextBracketField(e.shiftKey);
+      // Tab dentro do editor -> navega para o próximo campo [...] se existir
+      if (e.key === "Tab" && document.activeElement === els.editor) {
+        const hasFields = /\[[^\]]+\]/.test(getEditorText());
+        if (hasFields) {
+          e.preventDefault();
+          selectNextBracketField(e.shiftKey);
+        }
       }
+    });
+
+    document.addEventListener("selectionchange", () => {
+      updateSelectionButtonState();
+      updateFormatButtonsState();
+    });
+    els.editor.addEventListener("mouseup", () => {
+      updateSelectionButtonState();
+      updateFormatButtonsState();
+    });
+    els.editor.addEventListener("keyup", () => {
+      updateSelectionButtonState();
+      updateFormatButtonsState();
     });
 
     // =========================================================================
@@ -1835,6 +2926,11 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
             setEditorText(mask.content, { saveUndo: true, cursorAt: 0 });
             state.interimStart = null;
             state.interimLength = 0;
+            state.interimCasePatch = null;
+            state.recentlyTypedWord = false;
+            // Reindexa termos da máscara carregada para dar prioridade máxima no reconhecimento
+            rebuildMedicalLexicon();
+            syncSpeechPhrases(state.recognition);
             els.editor.focus();
             if (window.innerWidth < 768) toggleMobileSidebar(false);
             showToast(`Máscara "${mask.title}" carregada.`, "info");
@@ -2044,10 +3140,6 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       }
     }
 
-    document.addEventListener("selectionchange", updateSelectionButtonState);
-    els.editor.addEventListener("mouseup", updateSelectionButtonState);
-    els.editor.addEventListener("keyup", updateSelectionButtonState);
-
     function renderCorrections() {
       const activeCount = state.corrections.filter(r => r.enabled !== false).length;
       els.correctionsCountBadge.textContent = activeCount;
@@ -2064,16 +3156,21 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
 
       els.correctionsList.innerHTML = filtered.map(r => {
         const enabled = r.enabled !== false;
+        const variants = splitVariants(r.from);
+        const variantsHTML = variants
+          .map(v => `<span class="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-mono text-[10px] line-through">${escapeHtml(v)}</span>`)
+          .join("");
+
         return `
           <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 transition-all ${enabled ? "" : "opacity-50"}">
             <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 flex-1">
+              <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex items-center gap-1.5 flex-wrap text-xs">
-                  <span class="font-mono text-rose-600 dark:text-rose-400 line-through">${r.from}</span>
                   <i data-lucide="arrow-right" class="w-3 h-3 text-slate-400 shrink-0"></i>
-                  <span class="font-semibold text-emerald-600 dark:text-emerald-400">${r.to}</span>
+                  <span class="font-semibold text-emerald-600 dark:text-emerald-400">${escapeHtml(r.to)}</span>
+                  ${r.caseSensitive ? `<span class="px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[10px] text-slate-500 dark:text-slate-300">Aa exato</span>` : ""}
                 </div>
-                ${r.caseSensitive ? `<span class="inline-block mt-1 px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[10px] text-slate-500 dark:text-slate-300">Aa exato</span>` : ""}
+                <div class="flex items-center gap-1 flex-wrap">${variantsHTML}</div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button class="btn-toggle-corr p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 ${enabled ? "text-emerald-500" : "text-slate-400"}" data-id="${r.id}" title="${enabled ? "Desativar" : "Ativar"}">
@@ -2121,18 +3218,55 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       });
     }
 
+    /**
+     * Insere ou mescla uma regra de correção. Se já existir uma regra com o mesmo "Transcreva:",
+     * adiciona automaticamente as novas variações com "|" para manter o dicionário limpo.
+     */
+    function upsertCorrectionRule({ from, to, caseSensitive = false }) {
+      const cleanFrom = splitVariants(from).join(" | ");
+      const cleanTo = (to || "").trim();
+      if (!cleanFrom || !cleanTo) return null;
+
+      const sameTarget = state.corrections.find(r => r.to === cleanTo);
+      if (sameTarget) {
+        sameTarget.from = mergeVariants(sameTarget.from, cleanFrom);
+        sameTarget.caseSensitive = sameTarget.caseSensitive || caseSensitive;
+        sameTarget.enabled = true;
+        return { rule: sameTarget, merged: true };
+      }
+
+      const sameFrom = state.corrections.find(r => r.from.toLowerCase() === cleanFrom.toLowerCase());
+      if (sameFrom) {
+        sameFrom.to = cleanTo;
+        sameFrom.caseSensitive = caseSensitive;
+        sameFrom.enabled = true;
+        return { rule: sameFrom, merged: true };
+      }
+
+      const created = {
+        id: "corr-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+        from: cleanFrom,
+        to: cleanTo,
+        caseSensitive,
+        enabled: true
+      };
+      state.corrections.unshift(created);
+      return { rule: created, merged: false };
+    }
+
     function openMemorizeModal(prefillFrom = "", existingRule = null) {
       openModal({
         title: existingRule ? "Editar Correção Memorizada" : "Memorizar Correção (Ctrl+M)",
         bodyHTML: `
           <div class="space-y-3">
             <div>
-              <label class="block text-xs font-semibold mb-1">Quando entender:</label>
-              <input id="mod-corr-from" type="text" value="${(existingRule ? existingRule.from : prefillFrom).replace(/"/g, "&quot;")}" placeholder="Ex: sacro ilíaca" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+              <label class="block text-xs font-semibold mb-1">Quando entender <span class="font-normal text-slate-400">(separe variações com |)</span>:</label>
+              <input id="mod-corr-from" type="text" value="${escapeHtml(existingRule ? existingRule.from : prefillFrom)}" placeholder="Ex: rofa | roffa | hófa | ofa" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Transcreva:</label>
-              <input id="mod-corr-to" type="text" value="${existingRule ? existingRule.to.replace(/"/g, "&quot;") : ""}" placeholder="Ex: sacroilíaca" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+              <input id="mod-corr-to" type="text" value="${escapeHtml(existingRule ? existingRule.to : "")}" placeholder="Ex: Hoffa" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500" />
+              <p class="text-[10px] text-slate-400 mt-1">Se já existir regra para este mesmo termo, a nova variação será mesclada automaticamente.</p>
             </div>
             <div class="space-y-2 pt-1">
               <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
@@ -2165,19 +3299,14 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
                 return;
               }
 
+              let mergedMsg = false;
               if (existingRule) {
-                existingRule.from = from;
+                existingRule.from = splitVariants(from).join(" | ");
                 existingRule.to = to;
                 existingRule.caseSensitive = caseSensitive;
               } else {
-                const dup = state.corrections.find(r => r.from.toLowerCase() === from.toLowerCase());
-                if (dup) {
-                  dup.to = to;
-                  dup.caseSensitive = caseSensitive;
-                  dup.enabled = true;
-                } else {
-                  state.corrections.unshift({ id: "corr-" + Date.now(), from, to, caseSensitive, enabled: true });
-                }
+                const resUpsert = upsertCorrectionRule({ from, to, caseSensitive });
+                mergedMsg = !!resUpsert?.merged;
               }
 
               saveStorage();
@@ -2186,9 +3315,19 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
               if (replaceAll && getEditorText()) {
                 const res = applyMemoryCorrections(getEditorText(), { countInSession: true });
                 setEditorText(res.text, { saveUndo: true });
-                showToast(`Correção memorizada e aplicada (${res.count} substituição(ões))!`, "success");
+                showToast(
+                  mergedMsg
+                    ? `Variação mesclada em "${to}" (${res.count} substituição(ões))!`
+                    : `Correção memorizada e aplicada (${res.count} substituição(ões))!`,
+                  "success"
+                );
               } else {
-                showToast(`Correção "${from} → ${to}" memorizada!`, "success");
+                showToast(
+                  mergedMsg
+                    ? `Variação mesclada à regra "${to}"!`
+                    : `Correção "${from} → ${to}" memorizada!`,
+                  "success"
+                );
               }
 
               closeModal();
@@ -2209,7 +3348,7 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       openMemorizeModal(getSelectedEditorText());
     });
 
-    document.getElementById("btn-add-correction").addEventListener("click", () => {
+    function addQuickCorrection() {
       const from = els.corrFrom.value.trim();
       const to = els.corrTo.value.trim();
       const caseSensitive = els.corrCase.checked;
@@ -2217,35 +3356,231 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         showToast("Preencha 'Quando entender' e 'Transcreva'.", "warning");
         return;
       }
-      state.corrections.unshift({ id: "corr-" + Date.now(), from, to, caseSensitive, enabled: true });
+      const res = upsertCorrectionRule({ from, to, caseSensitive });
       els.corrFrom.value = "";
       els.corrTo.value = "";
       els.corrCase.checked = false;
       saveStorage();
       renderCorrections();
-      showToast(`Memorizado: "${from}" → "${to}"`, "success");
+      showToast(res?.merged ? `Variações mescladas na regra "${to}"` : `Memorizado: "${from}" → "${to}"`, "success");
+    }
+
+    document.getElementById("btn-add-correction").addEventListener("click", addQuickCorrection);
+    els.corrFrom.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); els.corrTo.focus(); }
+    });
+    els.corrTo.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addQuickCorrection(); }
     });
 
+    // Botão: Carregar pacote curado de Epônimos e termos técnicos MSK/Radiologia
+    document.getElementById("btn-load-eponyms").addEventListener("click", () => {
+      let added = 0;
+      let merged = 0;
+      for (const ep of EPONYM_PACK) {
+        const existing = state.corrections.find(r => r.to === ep.to);
+        if (existing) {
+          const updated = mergeVariants(existing.from, ep.from);
+          if (updated !== existing.from) {
+            existing.from = updated;
+            merged++;
+          }
+        } else {
+          state.corrections.push({
+            id: "corr-ep-" + ep.to.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+            from: ep.from,
+            to: ep.to,
+            caseSensitive: !!ep.caseSensitive,
+            enabled: true
+          });
+          added++;
+        }
+      }
+      saveStorage();
+      renderCorrections();
+      if (added === 0 && merged === 0) {
+        showToast("Todos os epônimos MSK/Rad já estão carregados.", "info");
+      } else {
+        showToast(`Epônimos: ${added} adicionado(s) e ${merged} mesclado(s)!`, "success");
+      }
+    });
+
+    // Toggle: Re-ranqueamento de alternativas (maxAlternatives = 5)
+    els.chkMaxAlt.addEventListener("change", () => {
+      state.useMaxAlternatives = els.chkMaxAlt.checked;
+      localStorage.setItem(STORAGE_KEYS.USE_MAX_ALT, state.useMaxAlternatives ? "1" : "0");
+      if (!state.useMaxAlternatives && els.altRerankBadge) {
+        els.altRerankBadge.classList.add("hidden");
+      }
+      showToast(
+        state.useMaxAlternatives
+          ? "Re-ranqueamento médico (5 alternativas) ativado."
+          : "Re-ranqueamento médico desativado.",
+        "info"
+      );
+    });
+
+    // UI e ativação sob demanda do Contextual Biasing local (SpeechRecognitionPhrase + processLocally)
+    function updateLocalBiasButtonUI() {
+      const btn = els.btnToggleLocalBias;
+      if (!btn) return;
+      if (state.useLocalBiasing && state.localBiasActive) {
+        btn.textContent = "Bias Local: Ativo";
+        btn.className = "px-2 py-0.5 rounded-md border text-[10px] font-bold transition-colors bg-emerald-500/20 border-emerald-500/40 text-emerald-700 dark:text-emerald-300";
+      } else if (state.useLocalBiasing) {
+        btn.textContent = "Bias Local: Armado";
+        btn.className = "px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-300";
+      } else {
+        btn.textContent = "Bias Local: Off";
+        btn.className = "px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700";
+      }
+    }
+
+    els.btnToggleLocalBias.addEventListener("click", async () => {
+      if (state.useLocalBiasing) {
+        state.useLocalBiasing = false;
+        state.localBiasActive = false;
+        localStorage.setItem(STORAGE_KEYS.USE_LOCAL_BIAS, "0");
+        if (state.recognition) {
+          try { state.recognition.processLocally = false; } catch (e) {}
+        }
+        updateLocalBiasButtonUI();
+        showToast("Modo local desativado (mantendo nuvem + maxAlternatives).", "info");
+        return;
+      }
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const hasPhraseAPI = typeof window.SpeechRecognitionPhrase === "function";
+
+      if (!SpeechRecognition || typeof SpeechRecognition.available !== "function") {
+        showToast(
+          hasPhraseAPI
+            ? "Seu navegador não expõe verificação de modelo local pt-BR; dicas enviadas em modo padrão."
+            : "SpeechRecognitionPhrase requer Chrome/Edge 142+. Re-ranqueamento (5 alts) segue ativo!",
+          "warning"
+        );
+        return;
+      }
+
+      try {
+        const status = await SpeechRecognition.available({ langs: ["pt-BR"], processLocally: true });
+        if (status === "available") {
+          state.useLocalBiasing = true;
+          state.localBiasActive = true;
+          localStorage.setItem(STORAGE_KEYS.USE_LOCAL_BIAS, "1");
+          if (state.recognition) {
+            state.recognition.processLocally = true;
+            syncSpeechPhrases(state.recognition);
+          }
+          updateLocalBiasButtonUI();
+          showToast("Contextual Biasing local (pt-BR) ativado! Reinicie o microfone se estiver gravando.", "success");
+        } else if (status === "downloadable" || status === "downloading") {
+          openModal({
+            title: "Baixar Pacote de Voz Local (pt-BR)",
+            bodyHTML: `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Para ativar o <strong>Contextual Biasing nativo</strong> (priorizar epônimos como <em>Hoffa</em> e <em>CT-like</em> diretamente no motor), o navegador precisa instalar o pacote offline <code>pt-BR</code>. Em redes hospitalares restritas, o download pode ser bloqueado.</p>`,
+            buttons: [
+              { label: "Cancelar" },
+              {
+                label: "Instalar pt-BR",
+                className: "px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500",
+                onClick: async () => {
+                  try {
+                    showToast("Solicitando instalação do pacote pt-BR...", "info");
+                    const ok = await SpeechRecognition.install({ langs: ["pt-BR"] });
+                    if (ok) {
+                      state.useLocalBiasing = true;
+                      state.localBiasActive = true;
+                      localStorage.setItem(STORAGE_KEYS.USE_LOCAL_BIAS, "1");
+                      updateLocalBiasButtonUI();
+                      showToast("Pacote pt-BR instalado e Bias Local ativado!", "success");
+                    } else {
+                      showToast("Não foi possível instalar o pacote local neste computador.", "warning");
+                    }
+                  } catch (err) {
+                    showToast("Falha ao instalar pacote local (possível bloqueio de rede).", "error");
+                  }
+                }
+              }
+            ]
+          });
+        } else {
+          showToast("Pacote local pt-BR indisponível neste dispositivo. Re-ranqueamento (5 alts) segue ativo!", "warning");
+        }
+      } catch (err) {
+        showToast("Não foi possível verificar o motor local neste navegador.", "warning");
+      }
+    });
+
+    // Modal inspetor de vocabulário reforçado (auto-aprendido das máscaras + correções + glossário)
+    document.getElementById("btn-view-vocab").addEventListener("click", () => {
+      rebuildMedicalLexicon();
+      const total = state.lexiconTermList.length;
+      const topBiasLimit = 120;
+      const badgesHTML = state.lexiconTermList.slice(0, 200).map((item, idx) => {
+        const isBoostedNative = idx < topBiasLimit;
+        const colorCls = item.source === "Correção"
+          ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
+          : item.source === "Laudo ativo"
+            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+            : item.source.startsWith("Máscara") || item.source === "Macro"
+              ? "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30"
+              : "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30";
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium ${colorCls}" title="Origem: ${escapeHtml(item.source)} • Peso: ${item.weight}${isBoostedNative ? " • Top 120 Biasing" : ""}">${escapeHtml(item.term)}</span>`;
+      }).join("");
+
+      const phraseStatus = typeof window.SpeechRecognitionPhrase === "function"
+        ? "Suportado neste navegador (top 120 termos enviados com boost)."
+        : "Indisponível nesta versão do navegador (re-ranqueamento de 5 alternativas ativo para 100% dos termos).";
+
+      openModal({
+        title: `Vocabulário Médico Ativo (${total} termos)`,
+        bodyHTML: `
+          <div class="space-y-3">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              <strong>SpeechRecognitionPhrase:</strong> ${phraseStatus}
+            </p>
+            <div class="flex flex-wrap gap-1.5 text-[10px]">
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Correções</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Laudo ativo</span>
+              <span class="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">Máscaras/Macros</span>
+              <span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">Glossário Rad</span>
+            </div>
+            <div class="max-h-64 overflow-y-auto p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5">
+              ${badgesHTML || '<span class="text-xs text-slate-400">Nenhum termo indexado.</span>'}
+            </div>
+          </div>
+        `,
+        buttons: [{ label: "Fechar" }]
+      });
+    });
+
+    // Busca e aplicação manual das correções memorizadas ao laudo atual
     els.corrSearch.addEventListener("input", renderCorrections);
 
     document.getElementById("btn-apply-corrections").addEventListener("click", () => {
-      const currentVal = getEditorText();
-      if (!currentVal.trim()) {
-        showToast("O editor está vazio.", "warning");
+      const current = getEditorText();
+      if (!current.trim()) {
+        showToast("O laudo está vazio.", "info");
         return;
       }
-      const res = applyMemoryCorrections(currentVal, { countInSession: true });
-      if (res.count > 0) {
-        setEditorText(res.text, { saveUndo: true });
-        showToast(`${res.count} correção(ões) aplicada(s) ao laudo!`, "success");
-      } else {
-        showToast("Nenhuma ocorrência encontrada para corrigir.", "info");
+      const res = applyMemoryCorrections(current, { countInSession: true });
+      if (res.count === 0) {
+        showToast("Nenhuma correção pendente encontrada no laudo.", "info");
+        return;
       }
+      setEditorText(res.text, { saveUndo: true });
+      showToast(`${res.count} ${res.count === 1 ? "correção aplicada" : "correções aplicadas"} ao laudo!`, "success");
     });
 
-    // Exportar / Importar apenas Correções
+    // Exportar / Importar apenas o dicionário de correções
     document.getElementById("btn-export-corrections").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state.corrections, null, 2)], { type: "application/json" });
+      const payload = {
+        version: 2,
+        type: "corrections",
+        exportedAt: new Date().toISOString(),
+        corrections: state.corrections
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -2263,20 +3598,27 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const imported = JSON.parse(reader.result);
-          const list = Array.isArray(imported) ? imported : imported?.corrections;
-          if (!Array.isArray(list)) throw new Error("Formato inválido");
-          const valid = list.filter(r => r.from && r.to).map(r => ({
-            id: r.id || ("corr-" + Date.now() + Math.random()),
-            from: r.from,
-            to: r.to,
-            caseSensitive: !!r.caseSensitive,
-            enabled: r.enabled !== false
-          }));
-          state.corrections = [...valid, ...state.corrections];
+          const parsed = JSON.parse(reader.result);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.corrections) ? parsed.corrections : null);
+          if (!list) throw new Error("Formato inválido");
+          let added = 0;
+          let merged = 0;
+          for (const item of list) {
+            if (!item || !item.from || !item.to) continue;
+            const res = upsertCorrectionRule({
+              from: item.from,
+              to: item.to,
+              caseSensitive: !!item.caseSensitive
+            });
+            if (res) {
+              if (item.enabled === false) res.rule.enabled = false;
+              if (res.merged) merged++;
+              else added++;
+            }
+          }
           saveStorage();
           renderCorrections();
-          showToast(`${valid.length} correção(ões) importada(s)!`, "success");
+          showToast(`Correções importadas: ${added} nova(s), ${merged} mesclada(s).`, "success");
         } catch (err) {
           showToast("Arquivo JSON de correções inválido.", "error");
         }
@@ -2293,16 +3635,26 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         els.macrosList.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">Nenhuma macro cadastrada.</p>`;
         return;
       }
+
       els.macrosList.innerHTML = state.macros.map(m => `
-        <div class="macro-card group p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-blue-50/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/70 transition-all cursor-pointer" data-id="${m.id}">
-          <div class="flex items-center justify-between gap-2">
-            <span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-400 font-mono text-[11px] font-semibold">"${m.trigger}"</span>
-            <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button class="btn-edit-macro p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-blue-500" data-id="${m.id}"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-              <button class="btn-del-macro p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-500" data-id="${m.id}"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        <div class="macro-card group p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-blue-50/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/70 transition-all cursor-pointer" data-id="${escapeHtml(m.id)}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 font-mono text-[10px] font-bold">"${escapeHtml(m.trigger)}"</span>
+                <h4 class="text-xs font-semibold truncate">${escapeHtml(m.title || m.trigger)}</h4>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">${escapeHtml(m.text.replace(/\n+/g, " "))}</p>
+            </div>
+            <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+              <button class="btn-edit-macro p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-blue-500" data-id="${escapeHtml(m.id)}" title="Editar">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button class="btn-del-macro p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-500" data-id="${escapeHtml(m.id)}" title="Excluir">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-1.5">${m.text}</p>
         </div>
       `).join("");
 
@@ -2312,12 +3664,27 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         card.addEventListener("click", (e) => {
           if (e.target.closest("button")) return;
           const macro = state.macros.find(x => x.id === card.dataset.id);
-          if (macro) {
-            const sel = getEditorSelection();
-            replaceEditorRange(sel.start, sel.end, macro.text + " ", { saveUndo: true });
-            els.editor.focus();
-            showToast(`Macro "${macro.trigger}" inserida.`, "success");
+          if (!macro) return;
+          const sel = getEditorSelection();
+          const fullText = getEditorText();
+          const textBefore = fullText.slice(0, sel.start);
+          const textAfter = fullText.slice(sel.end);
+          const isHeading = isHeadingLineAtOffset(fullText, sel.start);
+
+          let insertText = macro.text;
+          if (!isHeading && isSentenceStartAt(textBefore)) {
+            insertText = insertText.replace(/^([\s("']*)([a-záàâãéèêíïóôõöúçñ])/, (_, prefix, ch) => prefix + ch.toUpperCase());
           }
+          insertText = adjustBoundarySpacing(insertText, textBefore, textAfter);
+
+          replaceEditorRange(sel.start, sel.end, insertText, { saveUndo: true });
+          const newEnd = sel.start + insertText.length;
+          applyOldFirstWordCaseRule(sel.start, textBefore, insertText, newEnd);
+          state.lastSavedSnapshot = els.editor.innerHTML;
+          setEditorSelection(newEnd, newEnd);
+          els.editor.focus();
+          if (window.innerWidth < 768) toggleMobileSidebar(false);
+          showToast(`Macro "${macro.title || macro.trigger}" inserida.`, "info");
         });
       });
 
@@ -2335,7 +3702,7 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
           state.macros = state.macros.filter(x => x.id !== btn.dataset.id);
           saveStorage();
           renderMacros();
-          showToast("Macro removida.", "info");
+          showToast("Macro excluída.", "info");
         });
       });
     }
@@ -2345,13 +3712,19 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         title: existing ? "Editar Macro de Voz" : "Nova Macro de Voz",
         bodyHTML: `
           <div class="space-y-3">
-            <div>
-              <label class="block text-xs font-semibold mb-1">Gatilho Falado</label>
-              <input id="mac-trigger" type="text" value="${existing ? existing.trigger : ""}" placeholder="Ex: normal joelho" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Gatilho falado:</label>
+                <input id="mac-trigger" type="text" value="${escapeHtml(existing ? existing.trigger : "")}" placeholder="Ex: cisto renal" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Nome / Rótulo:</label>
+                <input id="mac-title" type="text" value="${escapeHtml(existing ? (existing.title || "") : "")}" placeholder="Ex: Cisto Renal Simples" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500" />
+              </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold mb-1">Texto Expandido</label>
-              <textarea id="mac-text" rows="4" placeholder="Frase completa que será inserida..." class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500">${existing ? existing.text : ""}</textarea>
+              <label class="block text-xs font-semibold mb-1">Texto expandido (suporta [campo]):</label>
+              <textarea id="mac-text" rows="5" placeholder="Texto que será inserido ao dizer o gatilho..." class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500">${escapeHtml(existing ? existing.text : "")}</textarea>
             </div>
           </div>
         `,
@@ -2363,21 +3736,23 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
             close: false,
             onClick: () => {
               const trigger = document.getElementById("mac-trigger").value.trim().toLowerCase();
+              const title = document.getElementById("mac-title").value.trim() || trigger;
               const text = document.getElementById("mac-text").value.trim();
               if (!trigger || !text) {
-                showToast("Preencha o gatilho e o texto.", "warning");
+                showToast("Preencha o gatilho falado e o texto expandido.", "warning");
                 return;
               }
               if (existing) {
                 existing.trigger = trigger;
+                existing.title = title;
                 existing.text = text;
               } else {
-                state.macros.unshift({ id: "macro-" + Date.now(), trigger, title: trigger, text });
+                state.macros.unshift({ id: "macro-" + Date.now(), trigger, title, text });
               }
               saveStorage();
               renderMacros();
               closeModal();
-              showToast("Macro salva!", "success");
+              showToast(`Macro "${title}" salva!`, "success");
             }
           }
         ]
@@ -2387,115 +3762,187 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
     document.getElementById("btn-new-macro").addEventListener("click", () => openMacroModal());
 
     // =========================================================================
-    // 8. REFINAR COM IA (OPCIONAL SOB DEMANDA — GEMINI API)
+    // 8. REFINAMENTO OPCIONAL COM GEMINI IA (SOB DEMANDA)
     // =========================================================================
-    async function refineWithGemini() {
-      const currentText = getEditorText().trim();
-      if (!currentText) {
-        showToast("Digite ou dite um laudo antes de refinar.", "warning");
+    const GEMINI_KEY_STORAGE = "laudovoz_pro_gemini_key_v1";
+
+    async function runAiRefinement(apiKey) {
+      const btn = document.getElementById("btn-ai-refine");
+      const rawText = getEditorText().trim();
+      if (!rawText) {
+        showToast("O laudo está vazio para refinar.", "warning");
         return;
       }
 
-      const btn = document.getElementById("btn-ai-refine");
-      const originalHTML = btn.innerHTML;
+      const origHTML = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span class="hidden sm:inline">Refinando...</span>`;
       lucide.createIcons({ nodes: [btn] });
 
-      const apiKey = "";
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-      const payload = {
-        systemInstruction: {
-          parts: [{
-            text: "Você é um médico radiologista sênior brasileiro. Revise o laudo a seguir corrigindo apenas ortografia, termos médicos, concordância e pontuação em Português do Brasil. NÃO altere o sentido clínico, NÃO invente achados e preserve o nome do exame e os títulos TÉCNICA:, ACHADOS: e OPINIÃO: em MAIÚSCULAS, bem como eventuais campos entre colchetes [...]. Retorne APENAS o texto revisado, sem comentários extras."
-          }]
-        },
-        contents: [{ parts: [{ text: currentText }] }]
-      };
-
       try {
-        let refined = null;
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          if (res.ok) {
-            const data = await res.json();
-            refined = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-            break;
-          }
-          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
-        }
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{
+                text: "Você é um médico radiologista revisor. Corrija apenas erros de reconhecimento de voz, ortografia, pontuação e concordância em Português do Brasil mantendo estritamente todos os achados clínicos, medidas e termos entre colchetes [...]. Mantenha o título do exame e os cabeçalhos TÉCNICA:, ACHADOS: e OPINIÃO: em maiúsculas. Retorne SOMENTE o texto revisado do laudo, sem comentários."
+              }]
+            },
+            contents: [{ parts: [{ text: rawText }] }]
+          })
+        });
 
-        if (!refined) throw new Error("Sem resposta da IA");
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        const refined = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (!refined) throw new Error("Resposta vazia");
+
         setEditorText(refined, { saveUndo: true });
-        showToast("Laudo refinado com sucesso!", "success");
+        showToast("Laudo refinado com IA! (Ctrl+Z para desfazer)", "success");
       } catch (err) {
-        showToast("Não foi possível conectar à IA no momento.", "error");
+        console.error("AI refine error:", err);
+        showToast("Falha ao conectar com Gemini IA (verifique sua chave ou firewall).", "error");
       } finally {
         btn.disabled = false;
-        btn.innerHTML = originalHTML;
+        btn.innerHTML = origHTML;
         lucide.createIcons({ nodes: [btn] });
       }
     }
 
-    document.getElementById("btn-ai-refine").addEventListener("click", refineWithGemini);
-
-    // =========================================================================
-    // 9. AÇÕES DA TOOLBAR, TEMA, MODAIS E TOASTS
-    // =========================================================================
-    // Mantém o campo de título superior sempre em MAIÚSCULAS
-    els.examTitle.addEventListener("input", () => {
-      const pos = els.examTitle.selectionStart;
-      els.examTitle.value = els.examTitle.value.toUpperCase();
-      els.examTitle.setSelectionRange(pos, pos);
+    document.getElementById("btn-ai-refine").addEventListener("click", () => {
+      const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+      if (!savedKey) {
+        openModal({
+          title: "Configurar Refinamento com IA (Opcional)",
+          bodyHTML: `
+            <div class="space-y-3 text-xs">
+              <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                O ditado em tempo real, as <strong>Correções com Memória</strong> e o re-ranqueamento de epônimos funcionam <strong>100% sem IA</strong>. Se quiser habilitar a revisão opcional via Gemini API, informe sua chave (salva apenas neste navegador):
+              </p>
+              <input id="mod-gemini-key" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-indigo-500" />
+            </div>
+          `,
+          buttons: [
+            { label: "Cancelar" },
+            {
+              label: "Salvar e Refinar",
+              className: "px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500",
+              close: false,
+              onClick: () => {
+                const key = document.getElementById("mod-gemini-key").value.trim();
+                if (!key) {
+                  showToast("Informe uma chave válida.", "warning");
+                  return;
+                }
+                localStorage.setItem(GEMINI_KEY_STORAGE, key);
+                closeModal();
+                runAiRefinement(key);
+              }
+            }
+          ]
+        });
+      } else {
+        runAiRefinement(savedKey);
+      }
     });
 
-    document.getElementById("btn-copy").addEventListener("click", () => {
-      if (!getEditorText().trim()) {
-        showToast("Nada para copiar.", "warning");
+    // =========================================================================
+    // 9. AÇÕES DA BARRA SUPERIOR (COPIAR, IMPRIMIR, DESFAZER, LIMPAR)
+    // =========================================================================
+    function copyRichReport() {
+      const text = getEditorText();
+      if (!text.trim()) {
+        showToast("O laudo está vazio para copiar.", "warning");
         return;
       }
-      // Seleciona todo o conteúdo rico do editor para preservar o negrito ao colar no Word/PACS/RIS
-      const range = document.createRange();
-      range.selectNodeContents(els.editor);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      document.execCommand("copy");
-      sel.collapseToEnd();
 
-      const label = document.getElementById("copy-btn-text");
-      label.textContent = "Copiado!";
-      showToast("Laudo copiado (com negrito preservado).", "success");
-      setTimeout(() => { label.textContent = "Copiar"; }, 2000);
-    });
+      const fontSizePt = document.getElementById("font-size-select").value || "11";
+      const clone = els.editor.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.removeAttribute("contenteditable");
+      clone.removeAttribute("data-placeholder");
+      clone.removeAttribute("data-empty");
+      clone.style.fontFamily = "Tahoma, Geneva, Verdana, sans-serif";
+      clone.style.fontSize = fontSizePt + "pt";
+      clone.style.lineHeight = "1.6";
+      clone.style.color = "#000000";
+      clone.style.backgroundColor = "#ffffff";
+      clone.style.padding = "0";
 
-    document.getElementById("btn-undo").addEventListener("click", () => {
-      undoEditor();
-    });
+      clone.querySelectorAll(".report-exam-title").forEach(el => {
+        el.style.textAlign = "center";
+        el.style.fontWeight = "700";
+        el.style.textTransform = "uppercase";
+      });
+      clone.querySelectorAll(".report-heading").forEach(el => {
+        el.style.fontWeight = "700";
+        el.style.textTransform = "uppercase";
+      });
 
-    document.getElementById("btn-print").addEventListener("click", () => {
-      window.print();
-    });
+      const wrapper = document.createElement("div");
+      wrapper.setAttribute("contenteditable", "true");
+      wrapper.style.position = "fixed";
+      wrapper.style.left = "-9999px";
+      wrapper.style.top = "0";
+      wrapper.style.backgroundColor = "#ffffff";
+      wrapper.style.color = "#000000";
+      wrapper.style.fontFamily = "Tahoma, Geneva, Verdana, sans-serif";
+      wrapper.style.fontSize = fontSizePt + "pt";
+      wrapper.appendChild(clone);
+      document.body.appendChild(wrapper);
 
+      const prevSel = getEditorSelection();
+      let copied = false;
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(wrapper);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        copied = document.execCommand("copy");
+      } catch (err) {
+        copied = false;
+      } finally {
+        wrapper.remove();
+        setEditorSelection(prevSel.start, prevSel.end);
+      }
+
+      if (copied) {
+        const copyText = document.getElementById("copy-btn-text");
+        if (copyText) {
+          copyText.textContent = "Copiado!";
+          setTimeout(() => { copyText.textContent = "Copiar"; }, 1800);
+        }
+        showToast(`Laudo copiado (Tahoma ${fontSizePt}pt, fundo branco)!`, "success");
+      } else {
+        showToast("Não foi possível copiar automaticamente. Use Ctrl+A e Ctrl+C.", "error");
+      }
+    }
+
+    document.getElementById("btn-copy").addEventListener("click", copyRichReport);
+    document.getElementById("btn-print").addEventListener("click", () => window.print());
+    document.getElementById("btn-undo").addEventListener("click", undoEditor);
     document.getElementById("btn-clear").addEventListener("click", () => {
       if (!getEditorText().trim()) return;
       openModal({
         title: "Limpar Laudo",
-        bodyHTML: `<p class="text-slate-600 dark:text-slate-300">Deseja apagar todo o conteúdo atual do editor?</p>`,
+        bodyHTML: `<p class="text-slate-600 dark:text-slate-300">Deseja apagar todo o texto atual do laudo? (Você poderá desfazer com <strong>Ctrl+Z</strong>.)</p>`,
         buttons: [
           { label: "Cancelar" },
           {
-            label: "Limpar",
+            label: "Limpar Tudo",
             className: "px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500",
             onClick: () => {
+              els.examTitle.value = "";
               setEditorText("", { saveUndo: true, cursorAt: 0 });
               state.interimStart = null;
               state.interimLength = 0;
-              els.editor.focus();
+              state.interimCasePatch = null;
+              state.recentlyTypedWord = false;
+              showToast("Laudo limpo.", "info");
             }
           }
         ]
@@ -2631,6 +4078,9 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
         document.documentElement.classList.add("dark");
       }
 
+      els.chkMaxAlt.checked = state.useMaxAlternatives;
+      updateLocalBiasButtonUI();
+
       renderMasks();
       renderMacros();
       renderCorrections();
@@ -2642,6 +4092,10 @@ Exame ultrassonográfico do abdome total dentro dos limites da normalidade.`
       } else {
         setEditorText("", { saveUndo: false, cursorAt: 0 });
       }
+
+      // Compila motor de correções e léxico inicial (inclui glossário de epônimos + termos das máscaras)
+      rebuildCorrectionEngine();
+      rebuildMedicalLexicon();
 
       lucide.createIcons();
     })();
