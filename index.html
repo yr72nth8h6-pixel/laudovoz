@@ -1592,6 +1592,7 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
         ta.select();
         const res = document.execCommand("copy");
         document.body.removeChild(ta);
+        if (!ok) document.removeEventListener("copy", handler);
         return ok || res;
       } catch (e) {
         document.removeEventListener("copy", handler);
@@ -4407,20 +4408,17 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
         stopDictation();
       }
 
-      const plain = getEditorText();
-      if (!plain.trim()) {
-        showToast(
-          wasRecording ? "Gravação parada. O laudo está vazio." : "O laudo está vazio.",
-          "warning"
-        );
-        return;
-      }
+      // Garante classes de título/cabeçalho atualizadas antes de montar a cópia
+      updateHeadingStyles();
 
-      const fontSize = els.fontSizeSelect.value || "11";
       const lines = getLineDivs();
+      const plainLines = [];
+      const fontSize = els.fontSizeSelect.value || "11";
       const htmlLines = lines.map((div, idx) => {
-        const isHeading = div.classList.contains("report-heading");
-        const isTitle = idx <= 1 && div.classList.contains("report-exam-title");
+        const lineText = getLineText(div);
+        const isHeading = div.classList.contains("report-heading") || isHeadingLine(lineText);
+        const isTitle = idx <= 1 && (div.classList.contains("report-exam-title") || isExamTitleLine(lineText));
+        plainLines.push(isHeading ? lineText.toUpperCase() : lineText);
         const clone = div.cloneNode(true);
         clone.querySelectorAll("i[data-auto-italic]").forEach(el => el.removeAttribute("data-auto-italic"));
         if (isHeading) uppercaseTextNodesInElement(clone);
@@ -4429,6 +4427,16 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
         const fw = isHeading ? "700" : "400";
         return `<div style="font-family:Tahoma,Geneva,Verdana,sans-serif;font-size:${fontSize}pt;color:#000000;background-color:#ffffff;font-weight:${fw};text-align:${align};margin:0;line-height:1.4;">${inner}</div>`;
       });
+
+      const plain = plainLines.join("\n");
+      if (!plain.trim()) {
+        showToast(
+          wasRecording ? "Gravação parada. O laudo está vazio." : "O laudo está vazio.",
+          "warning"
+        );
+        return;
+      }
+
       const richHtml = `<div style="font-family:Tahoma,Geneva,Verdana,sans-serif;font-size:${fontSize}pt;color:#000000;background-color:#ffffff;">${htmlLines.join("")}</div>`;
 
       const ok = copyRichOrPlainText(plain, richHtml);
