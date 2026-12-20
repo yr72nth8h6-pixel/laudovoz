@@ -546,9 +546,9 @@
             <button id="btn-next-field" type="button" class="px-2.5 py-1 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 font-medium flex items-center gap-1 border-l border-blue-500/20 transition-colors" title="Próximo campo [...] (F2 ou Alt+→)">
               <span>Próximo <code class="font-mono font-bold">[...]</code></span>
               <kbd class="hidden sm:inline px-1 rounded bg-white/70 dark:bg-slate-800 text-[10px]">F2</kbd>
-            </button>
-          </div>
-
+      <!-- Linha 2: Fonte, Desfazer, Formatação, Capitalização, Alinhamento e Config -->
+      <div class="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-slate-100 dark:border-slate-800/80 text-xs">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <!-- Tamanho da Fonte -->
           <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-lg px-2 py-1 border border-slate-200 dark:border-slate-700" title="Fonte do laudo: Tahoma">
             <i data-lucide="type" class="w-3.5 h-3.5 text-slate-400"></i>
@@ -579,6 +579,13 @@
             <button id="btn-fmt-underline" type="button" data-fmt="underline" class="fmt-btn px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-l border-slate-200 dark:border-slate-700 transition-colors" title="Sublinhado (Ctrl+U)">
               <i data-lucide="underline" class="w-3.5 h-3.5"></i>
             </button>
+          </div>
+
+          <!-- Capitalização de Texto: Tudo em maiúsculas, Tudo em minúsculas, Primeira letra -->
+          <div class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden" role="group" aria-label="Alterar capitalização">
+            <button id="btn-case-upper" type="button" data-case="upper" class="case-btn px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-[11px] leading-[14px] transition-colors" title="Tudo em maiúsculas">AA</button>
+            <button id="btn-case-lower" type="button" data-case="lower" class="case-btn px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-[11px] leading-[14px] border-l border-slate-200 dark:border-slate-700 transition-colors" title="Tudo em minúsculas">aa</button>
+            <button id="btn-case-capitalize" type="button" data-case="capitalize" class="case-btn px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-[11px] leading-[14px] border-l border-slate-200 dark:border-slate-700 transition-colors" title="Capitalizar primeira letra">Aa</button>
           </div>
 
           <!-- Alinhamento de Texto: Esquerda, Centralizado, Direita -->
@@ -1255,7 +1262,7 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
     }
 
     function loadInitialMasks() {
-      return loadJsonArray(STORAGE_KEYS.MASKS, DEFAULT_MASKS);
+      return sortMasksByCreationAsc(loadJsonArray(STORAGE_KEYS.MASKS, DEFAULT_MASKS));
     }
 
     function loadInitialMacros() {
@@ -1359,13 +1366,14 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
       btnPrint: document.getElementById("btn-print"),
       btnClear: document.getElementById("btn-clear"),
       btnTheme: document.getElementById("btn-theme"),
-      btnPrevField: document.getElementById("btn-prev-field"),
-      btnNextField: document.getElementById("btn-next-field"),
       fontSizeSelect: document.getElementById("font-size-select"),
       btnUndo: document.getElementById("btn-undo"),
       btnFmtBold: document.getElementById("btn-fmt-bold"),
       btnFmtItalic: document.getElementById("btn-fmt-italic"),
       btnFmtUnderline: document.getElementById("btn-fmt-underline"),
+      btnCaseUpper: document.getElementById("btn-case-upper"),
+      btnCaseLower: document.getElementById("btn-case-lower"),
+      btnCaseCapitalize: document.getElementById("btn-case-capitalize"),
       btnAlignLeft: document.getElementById("btn-align-left"),
       btnAlignCenter: document.getElementById("btn-align-center"),
       btnAlignRight: document.getElementById("btn-align-right"),
@@ -2861,6 +2869,123 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
       updateFormatButtonsUI();
     }
 
+    // Aplica maiúsculas, minúsculas ou capitalização da primeira letra preservando B/I/U
+    function applyCaseTransform(mode) {
+      const fullText = getEditorText();
+      if (!fullText.trim()) {
+        showToast("O editor está vazio.", "warning");
+        return;
+      }
+
+      const sel = getEditorSelection();
+      let s = sel.start;
+      let e = sel.end;
+
+      // Sem seleção: expande automaticamente para a palavra sob/antes do cursor
+      if (s === e) {
+        const isWordChar = (ch) => Boolean(ch && /[A-Za-zÀ-ÖØ-öø-ÿ0-9]/.test(ch));
+        if (s < fullText.length && isWordChar(fullText[s])) {
+          while (s > 0 && isWordChar(fullText[s - 1])) s--;
+          while (e < fullText.length && isWordChar(fullText[e])) e++;
+        } else if (s > 0 && isWordChar(fullText[s - 1])) {
+          while (s > 0 && isWordChar(fullText[s - 1])) s--;
+        }
+      }
+
+      if (s === e) {
+        showToast("Selecione um texto ou posicione o cursor em uma palavra.", "info");
+        return;
+      }
+
+      resetDictationAnchor({ clearGuard: true });
+      saveUndoSnapshot();
+
+      const lines = getLineDivs();
+      let cursor = 0;
+      let changed = false;
+      let totalDelta = 0;
+      let shouldCapitalizeNext = true;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const lineLen = getLineText(line).length;
+        const lineStart = cursor;
+        const lineEnd = cursor + lineLen;
+
+        if (lineEnd > s && lineStart < e) {
+          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, null);
+          let node = walker.nextNode();
+          let nodeAbs = lineStart;
+
+          while (node) {
+            const val = node.nodeValue || "";
+            const nodeLen = val.length;
+            const nodeEnd = nodeAbs + nodeLen;
+
+            if (nodeEnd > s && nodeAbs < e) {
+              const localS = Math.max(0, s - nodeAbs);
+              const localE = Math.min(nodeLen, e - nodeAbs);
+              const before = val.slice(0, localS);
+              const target = val.slice(localS, localE);
+              const after = val.slice(localE);
+
+              let transformed = target;
+              if (mode === "upper") {
+                transformed = target.toLocaleUpperCase("pt-BR");
+              } else if (mode === "lower") {
+                transformed = target.toLocaleLowerCase("pt-BR");
+              } else if (mode === "capitalize") {
+                const lowered = target.toLocaleLowerCase("pt-BR");
+                let rebuilt = "";
+                for (let k = 0; k < lowered.length; k++) {
+                  const ch = lowered[k];
+                  if (shouldCapitalizeNext && /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(ch)) {
+                    rebuilt += ch.toLocaleUpperCase("pt-BR");
+                    shouldCapitalizeNext = false;
+                  } else {
+                    rebuilt += ch;
+                    const nextCh = (k + 1 < lowered.length) ? lowered[k + 1] : (after[0] || "");
+                    if (ch === "\n") {
+                      shouldCapitalizeNext = true;
+                    } else if ((ch === "." || ch === "?" || ch === "!") && (!nextCh || /[\s\u00A0]/.test(nextCh))) {
+                      shouldCapitalizeNext = true;
+                    }
+                  }
+                }
+                transformed = rebuilt;
+              }
+
+              if (transformed !== target) {
+                node.nodeValue = before + transformed + after;
+                totalDelta += transformed.length - target.length;
+                changed = true;
+              }
+            }
+
+            nodeAbs = nodeEnd;
+            node = walker.nextNode();
+          }
+        }
+
+        // Nova linha dentro da seleção reinicia capitalização de frase no modo "Aa"
+        if (mode === "capitalize" && lineEnd >= s && lineEnd < e) {
+          shouldCapitalizeNext = true;
+        }
+        cursor = lineEnd + 1;
+      }
+
+      if (!changed) {
+        state.undoStack.pop();
+      } else {
+        state.lastSavedSnapshot = els.editor.innerHTML;
+        updateHeadingStyles();
+      }
+
+      els.editor.focus();
+      setEditorSelection(s, Math.max(s, e + totalDelta));
+      updateFormatButtonsUI();
+    }
+
     function applyAlignCommand(align) {
       els.editor.focus();
       const map = { left: "justifyLeft", center: "justifyCenter", right: "justifyRight" };
@@ -3235,15 +3360,35 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
       return { skip: false, text: rawFinal };
     }
 
+    // Remove espaços horizontais imediatamente antes de pontuação ditada após pausa
+    function adjustStartForAttachingPunct(start, beforeText, out) {
+      if (!out || !/^[,.;:?!)\]]/.test(out)) {
+        return { start, before: beforeText };
+      }
+      const m = String(beforeText || "").match(/([ \t\u00A0]+)$/);
+      if (!m) return { start, before: beforeText };
+      const wsLen = m[1].length;
+      const beforeWsIdx = beforeText.length - wsLen;
+      // Preserva indentação no início do documento ou após quebra de linha
+      if (beforeWsIdx === 0 || beforeText[beforeWsIdx - 1] === "\n") {
+        return { start, before: beforeText };
+      }
+      return {
+        start: Math.max(0, start - wsLen),
+        before: beforeText.slice(0, beforeWsIdx)
+      };
+    }
+
     function computeSmartSpacing(beforeText, afterText, chunk) {
       let out = chunk;
       const beforeNorm = String(beforeText || "").replace(/\u00A0/g, " ");
       const afterNorm = String(afterText || "").replace(/\u00A0/g, " ");
 
+      // Corrige regex para reconhecer corretamente pontuação inicial sem exigir "]" como 2º caractere
       const needSpaceBefore =
         beforeNorm.length > 0 &&
         !/[\s\n(["]$/.test(beforeNorm) &&
-        !/^[\s\n,.;:?!)\\]]/.test(out);
+        !/^[\s\n,.;:?!)\]]/.test(out);
 
       const needSpaceAfter =
         afterNorm.length > 0 &&
@@ -3252,6 +3397,11 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
 
       if (needSpaceBefore) out = " " + out;
       if (needSpaceAfter) out = out + " ";
+
+      // Evita espaço duplo quando o trecho termina em espaço horizontal e o texto seguinte já começa com espaço
+      if (/[ \t]+$/.test(out) && /^[ \t\u00A0]/.test(afterNorm)) {
+        out = out.replace(/[ \t]+$/, "");
+      }
       return out;
     }
 
@@ -3424,21 +3574,26 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
               const processed = processMedicalDictation(dedup.text, effectiveBefore, { isInterim: false });
               if (processed.badge) showCommandBadge(processed.badge);
 
+              let replaceStart = actualStart;
+              let effectiveBeforeAdj = effectiveBefore;
               let finalOut = processed.text;
               if (finalOut) {
-                finalOut = computeSmartSpacing(effectiveBefore, effectiveAfter, finalOut);
+                const adj = adjustStartForAttachingPunct(actualStart, effectiveBefore, finalOut);
+                replaceStart = adj.start;
+                effectiveBeforeAdj = adj.before;
+                finalOut = computeSmartSpacing(effectiveBeforeAdj, effectiveAfter, finalOut);
               }
 
-              replaceEditorRange(actualStart, actualEnd, finalOut, { saveUndo: true });
-              const newEnd = actualStart + finalOut.length;
+              replaceEditorRange(replaceStart, actualEnd, finalOut, { saveUndo: true });
+              const newEnd = replaceStart + finalOut.length;
 
               if (finalOut) {
-                applyOldFirstWordCaseRule(actualStart, effectiveBefore, finalOut, newEnd, {
+                applyOldFirstWordCaseRule(replaceStart, effectiveBeforeAdj, finalOut, newEnd, {
                   existingPatch: state.interimCasePatch,
                   isInterim: false
                 });
                 applyAfterCommaCaseRule(finalOut, newEnd);
-                applyItalicCorrectionsInDom(actualStart, newEnd);
+                applyItalicCorrectionsInDom(replaceStart, newEnd);
                 state.lastFinalGuard = {
                   norm: normalizeForCompare(dedup.text),
                   raw: dedup.text,
@@ -3473,22 +3628,27 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
             const effectiveAfter = fullText.slice(actualEnd);
 
             const processed = processMedicalDictation(interimChunk, effectiveBefore, { isInterim: true });
+            let replaceStart = actualStart;
+            let effectiveBeforeAdj = effectiveBefore;
             let interimOut = processed.text;
             if (interimOut) {
-              interimOut = computeSmartSpacing(effectiveBefore, effectiveAfter, interimOut);
+              const adj = adjustStartForAttachingPunct(actualStart, effectiveBefore, interimOut);
+              replaceStart = adj.start;
+              effectiveBeforeAdj = adj.before;
+              interimOut = computeSmartSpacing(effectiveBeforeAdj, effectiveAfter, interimOut);
             }
-            replaceEditorRange(actualStart, actualEnd, interimOut, { saveUndo: !hasInterim });
-            const newEnd = actualStart + interimOut.length;
-            state.interimStart = actualStart;
+            replaceEditorRange(replaceStart, actualEnd, interimOut, { saveUndo: !hasInterim });
+            const newEnd = replaceStart + interimOut.length;
+            state.interimStart = replaceStart;
             state.interimLength = interimOut.length;
             state.lastInterimSnapshot = interimChunk.trim();
 
             if (interimOut) {
-              state.interimCasePatch = applyOldFirstWordCaseRule(actualStart, effectiveBefore, interimOut, newEnd, {
+              state.interimCasePatch = applyOldFirstWordCaseRule(replaceStart, effectiveBeforeAdj, interimOut, newEnd, {
                 existingPatch: state.interimCasePatch,
                 isInterim: true
               });
-              applyItalicCorrectionsInDom(actualStart, newEnd);
+              applyItalicCorrectionsInDom(replaceStart, newEnd);
             }
             setEditorSelection(newEnd, newEnd);
             els.livePreview.textContent = interimChunk.trim();
@@ -3714,16 +3874,38 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
       closeSidebarMobile();
     }
 
+    // Extrai o timestamp de criação da máscara (via campo createdAt ou ID mask-<timestamp>)
+    function getMaskCreatedAt(mask) {
+      if (mask && typeof mask.createdAt === "number" && Number.isFinite(mask.createdAt)) {
+        return mask.createdAt;
+      }
+      const idStr = String((mask && mask.id) || "");
+      const m = idStr.match(/^mask-(\d{10,})/);
+      if (m) {
+        const ts = Number(m[1]);
+        return m[1].length === 10 ? ts * 1000 : ts;
+      }
+      return Number.POSITIVE_INFINITY;
+    }
+
+    // Ordena máscaras da primeira criação (mais antiga) para a mais recente
+    function sortMasksByCreationAsc(list) {
+      return list
+        .map((mask, index) => ({ mask, index, ts: getMaskCreatedAt(mask) }))
+        .sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.index - b.index))
+        .map(item => item.mask);
+    }
+
     function renderMasks() {
       const q = normalizeForCompare(els.maskSearch.value);
-      const filtered = state.masks.filter(m => {
+      const filtered = sortMasksByCreationAsc(state.masks.filter(m => {
         if (!m) return false;
         if (state.activeModality !== "ALL" && (m.modality || "").toUpperCase() !== state.activeModality) {
           return false;
         }
         if (!q) return true;
         return normalizeForCompare(`${m.title || ""} ${m.modality || ""} ${m.content || ""}`).includes(q);
-      });
+      }));
 
       els.masksList.innerHTML = "";
       if (!filtered.length) {
@@ -3769,7 +3951,7 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
                 modality: mask.modality,
                 content: mask.content
               };
-              state.masks.unshift(copy);
+              state.masks.push(copy);
               saveStorage();
               rebuildMedicalLexicon();
               renderMasks();
@@ -3853,7 +4035,7 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
                 existing.modality = mod;
                 existing.content = content;
               } else {
-                state.masks.unshift({ id: `mask-${Date.now()}`, title: t, modality: mod, content });
+                state.masks.push({ id: `mask-${Date.now()}`, title: t, modality: mod, content });
               }
               saveStorage();
               rebuildMedicalLexicon();
@@ -4621,7 +4803,7 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
         reader.onload = () => {
           try {
             const data = JSON.parse(String(reader.result || "{}"));
-            if (Array.isArray(data.masks)) state.masks = data.masks;
+            if (Array.isArray(data.masks)) state.masks = sortMasksByCreationAsc(data.masks);
             if (Array.isArray(data.macros)) state.macros = data.macros;
             if (Array.isArray(data.corrections)) state.corrections = data.corrections;
             saveStorage();
@@ -4766,8 +4948,6 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
       els.btnTheme.addEventListener("click", toggleTheme);
 
       // Linha 2 da Toolbar
-      els.btnPrevField.addEventListener("click", () => selectNextBracketField(true));
-      els.btnNextField.addEventListener("click", () => selectNextBracketField(false));
       els.fontSizeSelect.addEventListener("change", () => {
         els.editor.style.fontSize = `${els.fontSizeSelect.value}pt`;
       });
@@ -4775,6 +4955,16 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
       els.btnFmtBold.addEventListener("click", () => applyFormatCommand("bold"));
       els.btnFmtItalic.addEventListener("click", () => applyFormatCommand("italic"));
       els.btnFmtUnderline.addEventListener("click", () => applyFormatCommand("underline"));
+      [
+        { el: els.btnCaseUpper, mode: "upper" },
+        { el: els.btnCaseLower, mode: "lower" },
+        { el: els.btnCaseCapitalize, mode: "capitalize" }
+      ].forEach(({ el, mode }) => {
+        if (!el) return;
+        // Evita perder a seleção ativa no editor ao clicar nos botões de caixa
+        el.addEventListener("mousedown", (e) => e.preventDefault());
+        el.addEventListener("click", () => applyCaseTransform(mode));
+      });
       els.btnAlignLeft.addEventListener("click", () => applyAlignCommand("left"));
       els.btnAlignCenter.addEventListener("click", () => applyAlignCommand("center"));
       els.btnAlignRight.addEventListener("click", () => applyAlignCommand("right"));
@@ -4905,6 +5095,7 @@ Estudo por ressonância magnética do joelho sem anormalidades significativas.`
 
       // Sincroniza backup 2026-12-20 e remove antigas máscaras/macros padrão uma única vez
       syncDefaultBackupOnce();
+      state.masks = sortMasksByCreationAsc(state.masks);
 
       // Estado inicial sempre limpo (com placeholder para dizer "máscara" + título)
       els.examTitle.value = "";
