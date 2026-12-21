@@ -219,7 +219,7 @@
         <button id="tab-corrections" type="button" class="sidebar-tab flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg text-[11px] font-medium transition-colors text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#152036] hover:text-slate-900 dark:hover:text-slate-200">
           <i data-lucide="spell-check" class="w-3.5 h-3.5"></i>
           <span>Correções</span>
-          <span id="corr-tab-badge" class="ml-0.5 min-w-[18px] h-[16px] px-1 inline-flex items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[9px] font-bold leading-none">54</span>
+          <span id="corr-tab-badge" class="ml-0.5 min-w-[18px] h-[16px] px-1 inline-flex items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[9px] font-bold leading-none">57</span>
         </button>
       </div>
 
@@ -586,7 +586,7 @@
       "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
       "upload": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
       "sparkles": '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/>',
-      "wand-2": '<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/>',
+      "wand-2": '<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.21 1.21 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/>',
       "cpu": '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
       "book-open": '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
       "panel-left": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
@@ -633,7 +633,7 @@
     window.lucide = lucide;
 
     /* =====================================================================
-       2. PERSISTÊNCIA, DADOS DO BACKUP 2026-12-20 E ESTADO GLOBAL
+       2. PERSISTÊNCIA, DADOS DO BACKUP 2026-12-21 E ESTADO GLOBAL
        ===================================================================== */
     const STORAGE_KEYS = {
       MASKS: "laudovoz_masks_v1",
@@ -647,6 +647,7 @@
       GUM_METER: "laudovoz_gum_meter_v1",
       DOUBLE_PARA: "laudovoz_double_para_v1",
       SYNC_BACKUP_V3: "laudovoz_sync_backup_2026_12_20_done",
+      SYNC_BACKUP_V4: "laudovoz_sync_backup_2026_12_21_done",
       CLEANUP_DEFAULT_MASKS_V1: "laudovoz_cleanup_default_masks_v1",
       CLEANUP_DEFAULT_MACROS_V1: "laudovoz_cleanup_default_macros_v1",
       CLEANUP_MASK_TYPOS_V1: "laudovoz_cleanup_mask_typos_v1"
@@ -726,9 +727,9 @@
         .map(item => item.m);
     }
 
-    // 7 Máscaras do backup laudovoz_backup_2026-12-20.json (ordenadas da mais antiga para a mais recente)
-    // Inclui correções pedidas: RM DE QUADRIL (apenas a primeira formulação), RM DE SACROILÍACAS (ponto único),
-    // e mantém intacta a linha aberta intencional "Bordo acromial inferior" na RM DO OMBRO.
+    // 8 Máscaras do backup laudovoz_backup_2026-12-21.json (ordenadas da mais antiga para a mais recente)
+    // Inclui RM DE QUADRIL (apenas a primeira formulação), RM DE SACROILÍACAS (ponto único e acentuação),
+    // final aberto intencional "Bordo acromial inferior" na RM DO OMBRO e a nova RM DA COLUNA LOMBAR.
     const DEFAULT_MASKS = sortMasksByCreationAsc([
       {
         id: "mask-1797685883145",
@@ -764,27 +765,31 @@
         id: "mask-1797793348268",
         title: "RM DE SACROILÍACAS",
         modality: "RM",
-        content: "RESSONÂNCIA MAGNÉTICA DE ARTICULAÇÕES SACROILÍACAS\n\nTÉCNICA:\nExame realizado em múltiplos planos e ponderações, sem injeção de contraste venoso.\n\nACHADOS:\nFendas articulares sacroilíacas de amplitude preservada.\nSuperfies articulares sacroilíacas lisas e regulares, sem sinais de osteíte/erosões subcondrais.\nNão há evidências de fraturas.\nConteúdo do canal vertebral sacral de aspecto normal. \nEspaço pré-sacral sem anormalidades.\nForames neurais sacrais livres. \nMusculatura paravertebral de aspecto usual na extensão abrangida.\n\nOPINIÃO:\nRessonância magnética das articulações sacroilíacas sem alterações."
+        content: "RESSONÂNCIA MAGNÉTICA DE ARTICULAÇÕES SACROILÍACAS\n\nTÉCNICA:\nExame realizado em múltiplos planos e ponderações, sem injeção de contraste venoso.\n\nACHADOS:\nFendas articulares sacroilíacas de amplitude preservada.\nSuperfícies articulares sacroilíacas lisas e regulares, sem sinais de osteíte/erosões subcondrais.\nNão há evidências de fraturas.\nConteúdo do canal vertebral sacral de aspecto normal. \nEspaço pré-sacral sem anormalidades.\nForames neurais sacrais livres. \nMusculatura paravertebral de aspecto usual na extensão abrangida.\n\nOPINIÃO:\nRessonância magnética das articulações sacroilíacas sem alterações."
       },
       {
         id: "mask-1797793451760",
         title: "TC DE SACROILÍACAS",
         modality: "TC",
         content: "TOMOGRAFIA COMPUTADORIZADA DAS ARTICULAÇÕES SACROILÍACAS\n\nTÉCNICA:\nExame realizado em aquisição volumétrica, sem injeção de contraste venoso.\n\nACHADOS:\nFendas articulares sacroilíacas de amplitude preservada.\nSuperfícies articulares sacroilíacas lisas e regulares, sem sinais de erosões subcondrais.\nNão há evidências de fraturas.\nConteúdo do canal vertebral sacral de aspecto normal por este método. \nEspaço pré-sacral sem alterações aparentes.\nForames neurais sacrais livres. \nMusculatura paravertebral de aspecto usual na extensão abrangida.\n\nOPINIÃO:\nTomografia computadorizada das articulações sacroilíacas sem alterações."
+      },
+      {
+        id: "mask-1797810885804",
+        title: "RM DA COLUNA LOMBAR",
+        modality: "RM",
+        content: "RESSONÂNCIA MAGNÉTICA DA COLUNA LOMBAR\n\nTÉCNICA:\nExame realizado em múltiplos planos e ponderações, sem injeção de contraste venoso.\n\nACHADOS:\nCorpos vertebrais anatômicos.\nDiscos intervertebrais de altura e intensidade de sinal normais.\nNão há caracterização de hérnias discais ou compressão neural.\nDiâmetros ósseos do canal vertebral preservados.\nCone medular em posição habitual.\nForames neurais livres.\nElementos posteriores sem anormalidades, estando a musculatura paravertebral de aspecto usual.\nNão há sinais de instabilidade vertebral.\n\nOPINIÃO:\nRessonância magnética da coluna lombar sem alterações.",
+        createdAt: 1797810885804
       }
     ]);
-    // Corrige acentuação "Superfies" -> "Superfícies" imediatamente
-    DEFAULT_MASKS.forEach(m => {
-      if (m.id === "mask-1797793348268") {
-        m.content = m.content.replace("Superfies articulares", "Superfícies articulares");
-      }
-    });
 
-    // Macros iniciais removidas conforme solicitação
+    // Macros vazias conforme JSON 2026-12-21 e solicitação anterior
     const DEFAULT_MACROS = [];
 
-    // 54 Correções exatas do backup laudovoz_backup_2026-12-20.json
+    // 57 Correções exatas do backup laudovoz_backup_2026-12-21.json
     const DEFAULT_CORRECTIONS = [
+      { id: "corr-1797811414378-176", from: "Disco artrose", to: "discoartrose", caseSensitive: false, italic: false, enabled: true },
+      { id: "corr-1797811374586-284", from: "helicoatro", to: "L4", caseSensitive: false, italic: false, enabled: true },
+      { id: "corr-1797811190923-879", from: "Sinal", to: "sinal", caseSensitive: true, italic: false, enabled: true },
       { id: "corr-1797796693532-875", from: "labron | lábaro em", to: "labrum", caseSensitive: false, italic: false, enabled: true },
       { id: "corr-1797796626083-888", from: "coxa pemoral", to: "coxofemoral", caseSensitive: false, italic: false, enabled: true },
       { id: "corr-1797796601991-115", from: "cochos femorais", to: "coxofemorais", caseSensitive: false, italic: false, enabled: true },
@@ -905,7 +910,7 @@
       { id: "epon-60", from: "bi rads | birads", to: "BI-RADS", caseSensitive: false, italic: false, enabled: true }
     ];
 
-    // Termos protegidos (epônimos, títulos, siglas e códigos) que preservam maiúsculas após vírgula
+    // Termos protegidos (epônimos, títulos, siglas e códigos) que preservam maiúsculas após vírgula / no meio da frase
     const PROTECTED_PROPER_TERMS = new Set([
       "hoffa", "baker", "hill-sachs", "bankart", "guyon", "quervain", "salter-harris",
       "osgood-schlatter", "sinding-larsen-johansson", "pellegrini-stieda", "segond",
@@ -928,6 +933,7 @@
 
     // Palavras comuns que o motor costuma capitalizar erroneamente no meio da frase após pausas
     const MID_SENTENCE_COMMON_WORDS = new Set([
+      "sinal", "sinais", "hipersinal", "hipossinal", "isossinal", "discoartrose", "radioulnar",
       "possivelmente", "provavelmente", "aparentemente", "eventualmente", "ocasionalmente",
       "possível", "compatível", "compatíveis", "sugestivo", "sugestiva", "sugestivos", "sugestivas",
       "discretamente", "moderadamente", "acentuadamente", "minimamente", "levemente", "parcialmente",
@@ -950,12 +956,22 @@
       "intra-articular", "extra-articular", "subcondral", "subcondrais", "periarticular", "periarticulares",
       "intrassubstancial", "transcondral", "superolateral", "superomedial", "inferolateral", "inferomedial",
       "anterossuperior", "anteroinferior", "posterolateral", "posteromedial", "anterolateral", "anteromedial",
-      "edema", "derrame", "cisto", "lesão", "rotura", "ruptura", "tendinopatia", "entorse",
-      "fratura", "erosão", "erosões", "esclerose", "sinovite", "bursite", "artrose", "osteoartrose",
+      "edema", "derrame", "cisto", "lesão", "lesões", "rotura", "ruptura", "tendinopatia", "entorse",
+      "fratura", "erosão", "erosões", "esclerose", "sinovite", "tenossinovite", "bursite", "artrose",
+      "osteoartrose", "artropatia", "capsulite", "espondilose", "espondiloartrose", "espondilolistese",
+      "abaulamento", "protrusão", "extrusão", "hérnia", "estenose", "escoliose", "lordose", "cifose",
       "tendão", "tendões", "ligamento", "ligamentos", "menisco", "meniscos", "cartilagem", "cartilagens",
-      "labrum", "músculo", "músculos", "osso", "ossos", "estruturas", "alterações", "anormalidades",
+      "labrum", "músculo", "músculos", "osso", "ossos", "disco", "discos", "vértebra", "vértebras",
+      "forame", "forames", "recesso", "recessos", "canal", "cone", "medular", "nervo", "nervos",
+      "raiz", "raízes", "bursa", "coleção", "coleções", "massa", "massas", "nódulo", "nódulos",
+      "área", "áreas", "foco", "focos", "faixa", "faixas", "altura", "morfologia", "contorno",
+      "contornos", "espessura", "superfície", "superfícies", "aspecto", "padrão", "intensidade",
+      "presença", "ausência", "aumento", "redução", "diminuição", "hipotrofia", "atrofia",
+      "lipossubstituição", "osteófito", "osteófitos", "osteofitose", "entesopatia", "entesófito",
+      "calcificação", "calcificações", "fragmento", "fragmentos", "corpo", "corpos", "alinhamento",
+      "estruturas", "alteração", "alterações", "anormalidade", "anormalidades",
       "incluindo", "exceto", "mediante", "devido", "decorrente", "secundário", "secundária",
-      "provável", "compatíveis", "sugere", "sugerindo", "sugerem", "mantém", "mantendo", "configurando"
+      "provável", "sugere", "sugerindo", "sugerem", "mantém", "mantendo", "configurando"
     ]);
 
     function cloneArr(arr) {
@@ -1041,8 +1057,8 @@
         writeSafeStorage(STORAGE_KEYS.CLEANUP_DEFAULT_MACROS_V1, "true");
       }
 
-      // 3. Mescla não-destrutiva do backup 2026-12-20
-      if (readSafeStorage(STORAGE_KEYS.SYNC_BACKUP_V3) !== "true") {
+      // 3. Mescla não-destrutiva do backup 2026-12-21 (inclui tudo do 2026-12-20 + RM DA COLUNA LOMBAR + 3 novas correções)
+      if (readSafeStorage(STORAGE_KEYS.SYNC_BACKUP_V4) !== "true") {
         const maskIds = new Set(state.masks.map(m => m.id));
         let masksChanged = false;
         DEFAULT_MASKS.forEach(dm => {
@@ -1059,7 +1075,8 @@
 
         const corrById = new Map(state.corrections.map(c => [c.id, c]));
         let corrChanged = false;
-        DEFAULT_CORRECTIONS.forEach(dc => {
+        // Percorre de trás para frente ao dar unshift para manter as 3 regras mais novas no topo
+        DEFAULT_CORRECTIONS.slice().reverse().forEach(dc => {
           if (corrById.has(dc.id)) {
             const existing = corrById.get(dc.id);
             if (existing.to === dc.to) {
@@ -1079,6 +1096,7 @@
           writeSafeStorage(STORAGE_KEYS.CORRECTIONS, JSON.stringify(state.corrections));
         }
         writeSafeStorage(STORAGE_KEYS.SYNC_BACKUP_V3, "true");
+        writeSafeStorage(STORAGE_KEYS.SYNC_BACKUP_V4, "true");
       }
 
       // 4. Correção pontual única nas máscaras de quadril e sacroilíacas já salvas
@@ -1123,6 +1141,8 @@
       // Motor de reconhecimento de voz
       recognition: null,
       recognitionSessionSeq: 0,
+      sessionStartedAt: 0,
+      rapidRestartCount: 0,
       isRecording: false,
       manualStop: false,
       restartCount: 0,
@@ -1130,6 +1150,7 @@
       // Proteção de texto provisório (interim) e deduplicação
       interimSpan: null,
       interimLastText: "",
+      interimRawText: "",
       interimAbsorbedSpace: "",
       lastFinalChunk: "",
       lastFinalAt: 0,
@@ -1419,7 +1440,6 @@
         getLineElements().forEach(div => div.classList.add("report-line"));
         return;
       }
-      // Preserva seleção apenas por fallback seguro
       const frag = document.createDocumentFragment();
       let currentLine = null;
       children.forEach(node => {
@@ -1682,7 +1702,7 @@
       return /[,;][ \t]*$/.test(s);
     }
 
-    function isProtectedCaseToken(word, followingText = "", opts = {}) {
+    function isProtectedCaseToken(word, followingText = "") {
       const raw = String(word || "").trim();
       if (!raw) return false;
       const clean = raw.replace(/^[(\["']+|[)\]"'.,;:!?]+$/g, "");
@@ -1714,10 +1734,15 @@
       return false;
     }
 
-    function lowercaseMidSentenceCommonWords(text, textBefore = "") {
+    function lowercaseMidSentenceCommonWords(text, textBefore = "", opts = {}) {
       if (!text) return "";
-      const result = text.replace(/([A-Za-zÀ-ÖØ-öø-ÿ0-9-]+)([\s\u00A0]*)/g, (full, word, ws, offset) => {
-        // Só altera palavras iniciadas com maiúscula e não totalmente em caixa alta
+      const isDictatedChunk = Boolean(opts.isDictatedChunk);
+      let isFirstWordInChunk = true;
+
+      return text.replace(/([A-Za-zÀ-ÖØ-öø-ÿ0-9-]+)([\s\u00A0]*)/g, (full, word, ws, offset) => {
+        const wasFirst = isFirstWordInChunk;
+        isFirstWordInChunk = false;
+
         if (!/^[A-ZÀ-ÖØ-Ý][a-zà-öø-ÿ]/.test(word)) return full;
         const lower = word.toLocaleLowerCase("pt-BR");
         const beforeFull = textBefore + text.slice(0, offset);
@@ -1725,25 +1750,28 @@
         if (isSentenceStartContext(beforeFull)) return full;
         if (isProtectedCaseToken(word, ws + afterFull)) return full;
 
-        // Após vírgula ou ponto e vírgula: minúscula para qualquer palavra não protegida
+        // 1. Primeira palavra de um novo trecho ditado no meio da frase (ex.: após pequena pausa)
+        if (isDictatedChunk && wasFirst) {
+          return lower + ws;
+        }
+        // 2. Após vírgula ou ponto e vírgula: minúscula para qualquer palavra não protegida
         if (isCommaOrSemicolonContext(beforeFull)) {
           return lower + ws;
         }
-        // No meio da frase: minúscula para advérbios/termos clínicos comuns que o motor capitaliza após pausa
+        // 3. No meio da frase: minúscula para palavras comuns que o motor capitaliza após pausa (inclui "Sinal", "Possivelmente" etc.)
         if (MID_SENTENCE_COMMON_WORDS.has(lower)) {
           return lower + ws;
         }
         return full;
       });
-      return result;
     }
 
     function applyCapitalizationRules(text, textBefore = "") {
       let s = String(text || "");
       if (!s) return "";
 
-      // Aplica minúscula após vírgula/ponto e vírgula e para palavras comuns no meio da frase
-      s = lowercaseMidSentenceCommonWords(s, textBefore);
+      // Aplica minúscula na abertura de trecho ditado no meio da frase, após vírgula/ponto e vírgula e em termos comuns
+      s = lowercaseMidSentenceCommonWords(s, textBefore, { isDictatedChunk: true });
 
       // Capitaliza início do trecho se estiver no começo da frase/laudo/linha ou após . ? ! :
       if (isSentenceStartContext(textBefore)) {
@@ -1783,21 +1811,25 @@
       let removed = "";
       if (sc.nodeType === 3 && so > 0) {
         const before = sc.nodeValue.slice(0, so);
-        const m = before.match(/[ \t\u00A0]+$/);
+        const m = before.match(/([ \t\u00A0]+)(\u200B*)$/);
         if (m) {
-          removed = m[0];
-          const newOffset = so - removed.length;
-          sc.nodeValue = before.slice(0, newOffset) + sc.nodeValue.slice(so);
+          removed = m[1];
+          const zws = m[2] || "";
+          const cutPos = so - removed.length - zws.length;
+          sc.nodeValue = before.slice(0, cutPos) + zws + sc.nodeValue.slice(so);
+          const newOffset = cutPos + zws.length;
           range.setStart(sc, newOffset);
           range.collapse(true);
         }
       } else if (sc.nodeType === 1 && so > 0) {
         const prevNode = sc.childNodes[so - 1];
         if (prevNode && prevNode.nodeType === 3 && prevNode.nodeValue) {
-          const m = prevNode.nodeValue.match(/[ \t\u00A0]+$/);
+          const m = prevNode.nodeValue.match(/([ \t\u00A0]+)(\u200B*)$/);
           if (m) {
-            removed = m[0];
-            prevNode.nodeValue = prevNode.nodeValue.slice(0, prevNode.nodeValue.length - removed.length);
+            removed = m[1];
+            const zws = m[2] || "";
+            const cutPos = prevNode.nodeValue.length - removed.length - zws.length;
+            prevNode.nodeValue = prevNode.nodeValue.slice(0, cutPos) + zws;
             range.setStart(prevNode, prevNode.nodeValue.length);
             range.collapse(true);
           }
@@ -1807,14 +1839,17 @@
     }
 
     // Aplica regras de correção em texto simples e devolve segmentos (com flag italic)
-    function applyCorrectionsToSegments(inputText) {
+    // Protege o início de frase para regras Aa exato que convertem inicial maiúscula em minúscula (ex.: "Sinal" -> "sinal")
+    function applyCorrectionsToSegments(inputText, textBefore = "") {
       let segments = [{ text: String(inputText || ""), italic: false }];
       state.compiledCorrections.forEach(rule => {
         const nextSegments = [];
+        let segOffsetBefore = String(textBefore || "");
+
         segments.forEach(seg => {
           if (seg.italic && !rule.italic) {
-            // Preserva itálico já atribuído
             nextSegments.push(seg);
+            segOffsetBefore += seg.text;
             return;
           }
           rule.rx.lastIndex = 0;
@@ -1833,10 +1868,9 @@
               nextSegments.push({ text: prefix, italic: seg.italic });
             }
             let replacement = rule.to;
-            // Se a regra não for case-sensitive e não for alvo protegido, preserva maiúscula de início de frase
-            if (!rule.caseSensitive && /^[A-ZÀ-ÖØ-Ý]/.test(matched) && /^[a-zà-öø-ÿ]/.test(replacement)) {
-              const beforeMatch = seg.text.slice(0, start + prefix.length);
-              if (!beforeMatch.trim() || /[.?!:\n]\s*$/.test(beforeMatch)) {
+            const beforeMatch = segOffsetBefore + seg.text.slice(0, start + prefix.length);
+            if (/^[A-ZÀ-ÖØ-Ý]/.test(matched) && /^[a-zà-öø-ÿ]/.test(replacement)) {
+              if (isSentenceStartContext(beforeMatch)) {
                 replacement = replacement.charAt(0).toLocaleUpperCase("pt-BR") + replacement.slice(1);
               }
             }
@@ -1849,14 +1883,28 @@
           } else if (lastIdx < seg.text.length) {
             nextSegments.push({ text: seg.text.slice(lastIdx), italic: seg.italic });
           }
+          segOffsetBefore += seg.text;
         });
         segments = nextSegments;
       });
       return segments;
     }
 
-    function applyCorrectionsToText(inputText) {
-      return applyCorrectionsToSegments(inputText).map(s => s.text).join("");
+    function applyCorrectionsToText(inputText, textBefore = "") {
+      return applyCorrectionsToSegments(inputText, textBefore).map(s => s.text).join("");
+    }
+
+    // Identifica comandos curtos de pontuação/quebra/crase (não bloqueados por dedup e salvos se pendentes no onend)
+    function isShortPunctCommand(rawText) {
+      const norm = stripDiacritics(String(rawText || ""))
+        .toLowerCase()
+        .replace(/[.,;:!?()\-/]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!norm) {
+        return /^[.,;:!?()\n\s-]+$/.test(String(rawText || ""));
+      }
+      return /^(?:ponto|ponto final|ponto e? paragrafo|ponto final paragrafo|novo paragrafo|paragrafo|virgula|ponto e virgula|dois pontos|interrogacao|ponto de interrogacao|exclamacao|ponto de exclamacao|nova linha|quebra de linha|pular linha|linha nova|abrir parenteses?|abre parenteses?|fechar parenteses?|fecha parenteses?|hifen|traco|barra|a crase)$/.test(norm);
     }
 
     // Processa comandos de voz de pontuação, crase e formatação em português
@@ -1884,7 +1932,6 @@
         if (/^(?:limpar\s+laudo|apagar\s+tudo)$/.test(lowerClean)) {
           return { text: "", badge: "Limpar", command: "clear" };
         }
-        // Verifica gatilho de macro personalizada
         const macroMatch = state.macros.find(m =>
           m.trigger && stripDiacritics(m.trigger).toLowerCase().trim() === lowerClean
         );
@@ -1895,8 +1942,8 @@
 
       const paraBreak = state.doubleParagraph ? ".\n\n" : ".\n";
       const rules = [
-        { rx: /\b(?:ponto\s+e?\s*par[áa]grafo|novo\s+par[áa]grafo|par[áa]grafo)\b/gi, rep: paraBreak, label: "Parágrafo" },
-        { rx: /\b(?:nova\s+linha|quebra\s+de\s+linha|pular\s+linha|linha\s+nova)\b/gi, rep: "\n", label: "Nova linha" },
+        { rx: /(?:\.\s*|\bponto\s*,?\s*)(?:e\s+|final\s+)?par[áa]grafo\s*[.,;:]*|\b(?:novo\s+par[áa]grafo|par[áa]grafo)\s*[.,;:]*/gi, rep: paraBreak, label: "Parágrafo" },
+        { rx: /\b(?:nova\s+linha|quebra\s+de\s+linha|pular\s+linha|linha\s+nova)\s*[.,;:]*/gi, rep: "\n", label: "Nova linha" },
         { rx: /\bponto\s+de\s+interroga[çc][ãa]o\b|\binterroga[çc][ãa]o\b/gi, rep: "?", label: "Pontuação" },
         { rx: /\bponto\s+de\s+exclama[çc][ãa]o\b|\bexclama[çc][ãa]o\b/gi, rep: "!", label: "Pontuação" },
         { rx: /\bponto\s+e\s+v[íi]rgula\b/gi, rep: ";", label: "Pontuação" },
@@ -1924,10 +1971,11 @@
       s = s.replace(/([(\[])[\s\u00A0]+/g, "$1");
       s = s.replace(/\.\.+/g, ".");
       s = s.replace(/\.[ \t\u00A0]*\n/g, ".\n");
+      // Evita pontuação residual órfã na linha criada após "ponto parágrafo" ou "nova linha"
+      s = s.replace(/(\n+)[ \t\u00A0]*[.,;:]+(?=\s|$|\n)/g, "$1");
       s = s.replace(/[ ]{2,}/g, " ");
       s = s.replace(/^ +/, "");
 
-      // Corrige "a crase" isolado ou capitalizado e remove espaço antes de pontuação
       return { text: s, badge, command: null };
     }
 
@@ -1940,13 +1988,44 @@
           if (findBestMaskMatch(alt)) return alt;
         }
       }
+
+      const alt0 = (resultList[0].transcript || "").trim();
+      const alt0Norm = stripDiacritics(alt0).toLowerCase().replace(/[.,;:!?]+$/g, "").trim();
+
+      // Mantém imediatamente comandos curtos de pontuação já reconhecidos em alt[0]
+      if (/^(?:ponto|ponto final|ponto e? paragrafo|virgula|ponto e virgula|dois pontos|nova linha|a crase)$/.test(alt0Norm)) {
+        return alt0;
+      }
+
+      // Prioriza "ponto" / "ponto final" / "ponto parágrafo" quando alt[0] for palavra muito parecida
+      const pontoLookalikes = /^(?:pronto|ponta|conto|tonto|pondo|bonto|onto|ponte|potos?|portos?|poto)$/;
+      if (pontoLookalikes.test(alt0Norm)) {
+        for (let i = 1; i < resultList.length; i++) {
+          const cand = (resultList[i].transcript || "").trim();
+          const candNorm = stripDiacritics(cand).toLowerCase().replace(/[.,;:!?]+$/g, "").trim();
+          if (/^(?:ponto|ponto final|ponto e? paragrafo)$/.test(candNorm)) {
+            addDiagLog("ALT", `Priorizado "${cand}" sobre "${alt0}"`);
+            return cand;
+          }
+        }
+      }
+      if (/\b(?:pronto|ponta|conto|tonto|pondo)$/.test(alt0Norm)) {
+        for (let i = 1; i < resultList.length; i++) {
+          const cand = (resultList[i].transcript || "").trim();
+          const candNorm = stripDiacritics(cand).toLowerCase().replace(/[.,;:!?]+$/g, "").trim();
+          if (/\bponto$/.test(candNorm)) {
+            addDiagLog("ALT", `Priorizado "${cand}" sobre "${alt0}"`);
+            return cand;
+          }
+        }
+      }
+
       let bestText = resultList[0].transcript || "";
       let bestScore = -1;
       for (let i = 0; i < resultList.length; i++) {
         const raw = resultList[i].transcript || "";
         const conf = typeof resultList[i].confidence === "number" ? resultList[i].confidence : 0;
         let score = conf;
-        // Prefere alternativa que acerta regra de correção ou epônimo
         state.compiledCorrections.forEach(rule => {
           rule.rx.lastIndex = 0;
           if (rule.rx.test(raw)) score += 0.25;
@@ -1982,9 +2061,11 @@
           }
           n = walker.nextNode();
         }
+        let lineAccumBefore = "";
         textNodes.forEach(node => {
           const original = node.nodeValue;
-          const segs = applyCorrectionsToSegments(original);
+          const segs = applyCorrectionsToSegments(original, lineAccumBefore);
+          lineAccumBefore += original;
           const changed = segs.length > 1 || (segs.length === 1 && (segs[0].text !== original || segs[0].italic));
           if (!changed) return;
           const alreadyItalic = Boolean(node.parentElement && node.parentElement.closest("i, em"));
@@ -2007,7 +2088,7 @@
         });
       });
 
-      // Também aplica minúscula após vírgula/ponto e vírgula em nós de texto comuns (fora de cabeçalhos)
+      // Também aplica minúscula após vírgula/ponto e vírgula e termos comuns no meio da frase (fora de cabeçalhos)
       lines.forEach(line => {
         if (line.classList.contains("report-heading")) return;
         const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, null);
@@ -2047,6 +2128,7 @@
         const sel = window.getSelection();
         sel.removeAllRanges();
         sel.addRange(range);
+        state.lastEditorSelection = range.cloneRange();
       } catch (e) {}
     }
 
@@ -2073,7 +2155,6 @@
         const frag = r.cloneContents();
         const tmp = document.createElement("div");
         tmp.appendChild(frag);
-        // Insere \n entre divs clonados
         const divs = tmp.querySelectorAll("div");
         if (divs.length > 0) {
           return Array.from(divs).map(d => (d.textContent || "").replace(/\u200B/g, "")).join("\n");
@@ -2091,7 +2172,6 @@
         if (node.parentElement === els.editor && node.tagName === "DIV") return node;
         node = node.parentElement;
       }
-      // Garante pelo menos uma linha <div class="report-line">
       normalizeEditorLines();
       let line = getLineElements()[0];
       if (!line) {
@@ -2104,20 +2184,48 @@
 
     function removeInterimSpan(restoreSpace = false) {
       if (state.interimSpan && state.interimSpan.parentNode) {
-        const parent = state.interimSpan.parentNode;
-        const prev = state.interimSpan.previousSibling;
+        const span = state.interimSpan;
+        const parent = span.parentNode;
+        const prev = span.previousSibling;
+        const sel = window.getSelection();
+        const hadSelInEditor = Boolean(sel && sel.rangeCount > 0 && els.editor.contains(sel.getRangeAt(0).startContainer));
+        let restoreRange = null;
+        if (hadSelInEditor) {
+          restoreRange = document.createRange();
+          restoreRange.setStartBefore(span);
+          restoreRange.collapse(true);
+        }
         if (restoreSpace && state.interimAbsorbedSpace) {
           if (prev && prev.nodeType === 3) {
             prev.nodeValue += state.interimAbsorbedSpace;
+            if (restoreRange) {
+              restoreRange.setStart(prev, prev.nodeValue.length);
+              restoreRange.collapse(true);
+            }
           } else {
-            parent.insertBefore(document.createTextNode(state.interimAbsorbedSpace), state.interimSpan);
+            const spNode = document.createTextNode(state.interimAbsorbedSpace);
+            parent.insertBefore(spNode, span);
+            if (restoreRange) {
+              restoreRange.setStartAfter(spNode);
+              restoreRange.collapse(true);
+            }
           }
         }
-        parent.removeChild(state.interimSpan);
+        parent.removeChild(span);
+        if (restoreRange && sel) {
+          try {
+            sel.removeAllRanges();
+            sel.addRange(restoreRange);
+          } catch (e) {}
+        }
         if (parent.normalize) parent.normalize();
+        if (sel && sel.rangeCount > 0 && els.editor.contains(sel.getRangeAt(0).startContainer)) {
+          state.lastEditorSelection = sel.getRangeAt(0).cloneRange();
+        }
       }
       state.interimSpan = null;
       state.interimLastText = "";
+      state.interimRawText = "";
       state.interimAbsorbedSpace = "";
     }
 
@@ -2134,20 +2242,21 @@
         updateEmptyState();
         return;
       }
-      const corrText = applyCorrectionsToText(cleaned);
 
       removeInterimSpan(true);
       const range = ensureEditorCaret();
       if (!range) return;
 
-      const startsWithPunct = /^[.,;:!?)\]]/.test(corrText);
+      const startsWithPunct = /^[.,;:!?)\]]/.test(cleaned);
       if (startsWithPunct) {
         state.interimAbsorbedSpace = adjustStartForAttachingPunct(range);
       }
 
       const textBefore = getTextBeforeCaret(range);
-      const leadSpace = computeSmartSpacing(textBefore, corrText);
-      const finalPreview = leadSpace + applyCapitalizationRules(corrText, textBefore);
+      const leadSpace = computeSmartSpacing(textBefore, cleaned);
+      const cased = applyCapitalizationRules(cleaned, textBefore);
+      const corrText = applyCorrectionsToText(cased, textBefore + leadSpace);
+      const finalPreview = leadSpace + corrText;
 
       const span = document.createElement("span");
       span.className = "interim-span";
@@ -2157,7 +2266,6 @@
       try {
         range.deleteContents();
         range.insertNode(span);
-        // Coloca cursor imediatamente antes da área provisória para não bagunçar getTextBeforeCaret
         const sel = window.getSelection();
         const afterRange = document.createRange();
         afterRange.setStartAfter(span);
@@ -2170,6 +2278,7 @@
 
       state.interimSpan = span;
       state.interimLastText = finalPreview;
+      state.interimRawText = rawText;
       updateEmptyState();
     }
 
@@ -2227,7 +2336,7 @@
       if (!els.editor.children.length) {
         els.editor.appendChild(line);
       }
-      // Se o editor só tinha <br> na linha vazia, limpa o <br>
+      // Se a linha vazia só tinha <br>, limpa antes de inserir texto
       if (line.childNodes.length === 1 && line.firstChild.tagName === "BR") {
         line.innerHTML = "";
         range = document.createRange();
@@ -2243,31 +2352,40 @@
         range.collapse(false);
       }
 
-      const raw = String(rawProcessedText || "");
+      let raw = String(rawProcessedText || "");
       if (!raw) return;
 
       // Absorve espaço horizontal antes de pontuação colada à esquerda (ex.: pausa antes de "ponto")
-      const startsWithPunct = /^[.,;:!?)\]]/.test(raw);
-      if (startsWithPunct) {
+      if (/^[.,;:!?)\]]/.test(raw)) {
         adjustStartForAttachingPunct(range);
       }
 
       const textBefore = getTextBeforeCaret(range);
+      // Evita ponto final duplicado se a frase anterior já termina com ponto (ex.: "Sem alterações." + "ponto parágrafo")
+      const trimmedBefore = textBefore.replace(/\u200B/g, "").replace(/[ \t\u00A0]+$/, "");
+      if (raw.startsWith(".") && trimmedBefore.endsWith(".") && !trimmedBefore.endsWith("..")) {
+        raw = raw.slice(1);
+        if (!raw) return;
+      }
+
       const parts = raw.split("\n");
       let currentRange = range;
       let runningBefore = textBefore;
 
       parts.forEach((part, idx) => {
         if (idx > 0) {
-          // Cria nova linha <div class="report-line"> dividindo a linha atual se necessário
+          // Cria nova linha <div class="report-line"> dividindo a linha atual apenas se houver conteúdo à direita
           const currentLineEl = getCurrentLineForRange(currentRange);
-          const tailRange = document.createRange();
-          tailRange.setStart(currentRange.startContainer, currentRange.startOffset);
-          tailRange.setEndAfter(currentLineEl.lastChild || currentLineEl);
           let tailFrag = null;
-          if (currentRange.startContainer !== currentLineEl || currentRange.startOffset < currentLineEl.childNodes.length) {
+          const isOnlyBr = currentLineEl.childNodes.length === 1 && currentLineEl.firstChild.tagName === "BR";
+          if (!isOnlyBr && currentLineEl.childNodes.length > 0) {
             try {
-              tailFrag = tailRange.extractContents();
+              const tailRange = document.createRange();
+              tailRange.setStart(currentRange.startContainer, currentRange.startOffset);
+              tailRange.setEnd(currentLineEl, currentLineEl.childNodes.length);
+              if (!tailRange.collapsed) {
+                tailFrag = tailRange.extractContents();
+              }
             } catch (e) {
               tailFrag = null;
             }
@@ -2315,14 +2433,29 @@
         let adjustedPiece = opts.skipCaseRules ? piece : applyCapitalizationRules(piece, runningBefore);
         const fullText = leadSpace + adjustedPiece;
 
-        // Aplica regras de correção (com suporte a itálico automático)
-        const segments = opts.skipCorrections ? [{ text: fullText, italic: false }] : applyCorrectionsToSegments(fullText);
+        // Aplica regras de correção (com suporte a itálico automático e proteção de início de frase)
+        const segments = opts.skipCorrections
+          ? [{ text: fullText, italic: false }]
+          : applyCorrectionsToSegments(fullText, runningBefore);
         insertSegmentsAtRange(currentRange, segments);
         runningBefore += segments.map(s => s.text).join("");
 
         const sel = window.getSelection();
         if (sel.rangeCount > 0) currentRange = sel.getRangeAt(0).cloneRange();
       });
+
+      // Sincroniza SEMPRE a seleção real do navegador e lastEditorSelection (crucial após "ponto parágrafo" e "nova linha")
+      try {
+        if (els.modalBackdrop.classList.contains("hidden")) {
+          els.editor.focus();
+        }
+        const sel = window.getSelection();
+        if (sel && currentRange) {
+          sel.removeAllRanges();
+          sel.addRange(currentRange);
+          state.lastEditorSelection = currentRange.cloneRange();
+        }
+      } catch (e) {}
 
       // Mantém última linha visível
       const activeEl = getCurrentLineForRange(currentRange);
@@ -2354,7 +2487,7 @@
             if (isFirst && isExamTitleLine(lineStr)) div.classList.add("report-exam-title");
           }
           if (opts.applyCorrections) {
-            const segs = applyCorrectionsToSegments(lineStr);
+            const segs = applyCorrectionsToSegments(lineStr, "");
             segs.forEach(seg => {
               if (seg.italic) {
                 const iEl = document.createElement("i");
@@ -2375,7 +2508,7 @@
       pushUndoSnapshot();
     }
 
-    // Navegação de campos entre colchetes [...] via F2 / Alt+←/→ / comando de voz
+    // Navegação de campos entre colchetes [...] via Alt+←/→ ou comando de voz
     function selectNextBracketField(reverse = false, opts = {}) {
       removeInterimSpan();
       const fullText = getEditorText();
@@ -2392,7 +2525,6 @@
         return false;
       }
 
-      // Encontra posição atual do cursor em offset plano
       let caretPos = 0;
       const sel = window.getSelection();
       if (sel && sel.rangeCount > 0 && els.editor.contains(sel.getRangeAt(0).startContainer)) {
@@ -2438,7 +2570,7 @@
           offset += len;
           n = walker.nextNode();
         }
-        if (i < divs.length - 1) offset += 1; // \n entre divs
+        if (i < divs.length - 1) offset += 1;
         if (startNode && endNode) break;
       }
 
@@ -2461,7 +2593,7 @@
       if (mode === "upper") return text.toLocaleUpperCase("pt-BR");
       if (mode === "lower") return text.toLocaleLowerCase("pt-BR");
       if (mode === "capitalize") {
-        let lower = text.toLocaleLowerCase("pt-BR");
+        const lower = text.toLocaleLowerCase("pt-BR");
         let capNext = startAtSentence;
         let out = "";
         for (let i = 0; i < lower.length; i++) {
@@ -2502,7 +2634,6 @@
         const replaced = transformCaseString(val.slice(s, e), mode, s === 0);
         els.examTitle.value = val.slice(0, s) + replaced + val.slice(e);
         els.examTitle.setSelectionRange(s, s + replaced.length);
-        // Retira classe Tailwind uppercase se usuário pediu minúsculas ou capitalização
         els.examTitle.classList.toggle("uppercase", mode === "upper");
         return;
       }
@@ -2523,7 +2654,6 @@
         return;
       }
 
-      // Se não há seleção ativa, expande para a palavra sob o cursor
       if (range.collapsed && range.startContainer.nodeType === 3) {
         const txt = range.startContainer.nodeValue || "";
         let start = range.startOffset;
@@ -2547,7 +2677,6 @@
       const beforeTxt = getTextBeforeCaret(range);
       const startAtSentence = isSentenceStartContext(beforeTxt);
 
-      // Encontra todos os nós de texto intersectados e transforma in-place (preservando B/I/U)
       const walker = document.createTreeWalker(els.editor, NodeFilter.SHOW_TEXT, null);
       const touched = [];
       let n = walker.nextNode();
@@ -2579,7 +2708,6 @@
         if (slice.trim()) runningStartSentence = isSentenceStartContext(slice);
       });
 
-      // Atualiza flag data-manual-case para que o CSS uppercase dos cabeçalhos não esconda aa / Aa
       touchedLines.forEach(lineEl => {
         if (lineEl.classList.contains("report-heading")) {
           if (mode === "lower" || mode === "capitalize") {
@@ -2593,7 +2721,6 @@
         }
       });
 
-      // Restaura seleção destacada
       const newRange = document.createRange();
       const first = touched[0];
       const last = touched[touched.length - 1];
@@ -2643,7 +2770,6 @@
 
         const alignStyle = (div.style && div.style.textAlign) ? div.style.textAlign : (isTitle ? "center" : "left");
 
-        // Se for cabeçalho/título automático (sem edição manual via aa/Aa), converte para maiúsculas REAIS no texto puro e HTML
         if (isHead && !manualCase) {
           plainLines.push(rawText.toLocaleUpperCase("pt-BR"));
           if (clone) {
@@ -2768,7 +2894,6 @@
           }
           return;
         }
-        // Sobreposição de tokens com tolerância Levenshtein por token
         let matched = 0;
         qTokens.forEach(qt => {
           const exact = mTokens.includes(qt);
@@ -2839,11 +2964,28 @@
       return window.SpeechRecognition || window.webkitSpeechRecognition || null;
     }
 
+    // Se a sessão encerrar com um comando curto de pontuação pendente em interim (ex.: "ponto"), grava antes de limpar
+    function commitPendingPunctInterim() {
+      const raw = String(state.interimRawText || "").trim();
+      if (!raw || !isShortPunctCommand(raw)) return false;
+      const processed = processMedicalDictation(raw, { isFinal: true });
+      if (!processed || !processed.text || processed.command) return false;
+      addDiagLog("PUNCT", `commit-interim: "${raw}" -> "${processed.text.replace(/\n/g, "\\n")}"`);
+      insertFinalTextAtCaret(processed.text);
+      if (processed.badge) {
+        setVoiceBadge(processed.badge);
+        setTimeout(() => {
+          if (!state.awaitingMaskTitle) setVoiceBadge("");
+        }, 1400);
+      }
+      return true;
+    }
+
     // Guarda o texto provisório atual contra reenvio após reinício automático da sessão
     function promoteInterimToFinalGuard() {
       if (state.interimSpan && state.interimLastText) {
         const clean = state.interimLastText.trim();
-        if (clean) {
+        if (clean && !isShortPunctCommand(state.interimRawText)) {
           state.lastFinalChunk = clean;
           state.lastFinalAt = Date.now();
           addDiagLog("DEDUP", "dedup-guard: interim preservado no reinício");
@@ -2859,10 +3001,12 @@
         .trim();
     }
 
-    // Remove repetições verbatim/truncadas ou prefixos cumulativos já inseridos (ex.: após "ponto parágrafo")
+    // Remove repetições verbatim/truncadas ou prefixos cumulativos já inseridos (sem bloquear comandos curtos de pontuação)
     function deduplicateFinalText(rawChunk) {
       const incoming = String(rawChunk || "").trim();
       if (!incoming) return "";
+      if (isShortPunctCommand(incoming)) return incoming;
+
       const normIn = normalizeForDedup(incoming);
       if (!normIn) return incoming;
 
@@ -2877,7 +3021,7 @@
           addDiagLog("DEDUP", `dedup-skip (exato): "${incoming.slice(0, 60)}"`);
           return "";
         }
-        // 2. Eco truncado do final anterior (ex.: "... ponto" depois de "... ponto parágrafo")
+        // 2. Eco truncado do final anterior
         if (normPrev.startsWith(normIn) && normIn.length >= 8) {
           state.dedupCount++;
           addDiagLog("DEDUP", `dedup-skip (truncado): "${incoming.slice(0, 60)}"`);
@@ -2967,8 +3111,9 @@
         }
       }
 
-      // Deduplicação contra repetições verbatim após pausas/"ponto parágrafo"
-      const deduped = deduplicateFinalText(cleanedRaw);
+      // Deduplicação (comandos curtos de pontuação passam livres; índice repetido continua barrado no onresult)
+      const isPunctOnly = isShortPunctCommand(cleanedRaw);
+      const deduped = isPunctOnly ? cleanedRaw : deduplicateFinalText(cleanedRaw);
       if (!deduped) {
         removeInterimSpan(false);
         return;
@@ -3016,9 +3161,11 @@
 
       if (processed.text) {
         insertFinalTextAtCaret(processed.text);
-        state.lastFinalChunk = deduped;
-        state.lastFinalRaw = cleanedRaw;
-        state.lastFinalAt = Date.now();
+        if (!isPunctOnly) {
+          state.lastFinalChunk = deduped;
+          state.lastFinalRaw = cleanedRaw;
+          state.lastFinalAt = Date.now();
+        }
       }
     }
 
@@ -3045,6 +3192,7 @@
 
       rec.onstart = () => {
         if (rec._sid !== state.recognitionSessionSeq) return;
+        state.sessionStartedAt = Date.now();
         addDiagLog("SPEECH", `Sessão #${sid} iniciada (pt-BR, continuous, maxAlternatives=5)`);
         setStatus("Ouvindo...", "bg-emerald-500 animate-pulse");
       };
@@ -3118,10 +3266,20 @@
       rec.onend = () => {
         if (rec._sid !== state.recognitionSessionSeq) return;
         addDiagLog("SPEECH", `Sessão #${sid} encerrada (manualStop=${state.manualStop})`);
-        promoteInterimToFinalGuard();
+        const committedPunct = commitPendingPunctInterim();
+        if (!committedPunct) {
+          promoteInterimToFinalGuard();
+        }
         removeInterimSpan(false);
         if (state.isRecording && !state.manualStop) {
           state.restartCount++;
+          const sessionDur = state.sessionStartedAt ? (Date.now() - state.sessionStartedAt) : 1000;
+          if (sessionDur < 600) {
+            state.rapidRestartCount = Math.min(state.rapidRestartCount + 1, 5);
+          } else {
+            state.rapidRestartCount = 0;
+          }
+          const delayMs = state.rapidRestartCount > 0 ? Math.min(600, 140 * state.rapidRestartCount) : 80;
           if (state.restartTimer) clearTimeout(state.restartTimer);
           state.restartTimer = setTimeout(() => {
             if (!state.isRecording || state.manualStop) return;
@@ -3136,7 +3294,7 @@
             } catch (err) {
               addDiagLog("ERROR", "Falha ao reiniciar sessão: " + err.message);
             }
-          }, 180);
+          }, delayMs);
         } else {
           state.recognition = null;
           setMicUI(false);
@@ -3270,6 +3428,7 @@
       }
       state.manualStop = false;
       state.isRecording = true;
+      state.rapidRestartCount = 0;
       setMicUI(true);
       setStatus("Iniciando...", "bg-amber-400 animate-pulse");
       if (els.livePreview) els.livePreview.textContent = "—";
@@ -3299,7 +3458,10 @@
         state.restartTimer = null;
       }
       clearAwaitingMaskMode();
-      promoteInterimToFinalGuard();
+      const committedPunct = commitPendingPunctInterim();
+      if (!committedPunct) {
+        promoteInterimToFinalGuard();
+      }
       removeInterimSpan(false);
       stopVoiceMeter();
 
@@ -3774,7 +3936,6 @@
         showToast("Preencha o que é ouvido e como deve ser transcrito.", "warning");
         return false;
       }
-      // Se já existir regra para o mesmo destino e mesmo case/itálico, mescla variantes com "|"
       const existing = state.corrections.find(r =>
         r.to === cleanTo && Boolean(r.caseSensitive) === Boolean(caseSensitive) && Boolean(r.italic) === Boolean(italic)
       );
@@ -4265,7 +4426,6 @@
        11. EVENTOS E ATALHOS DE TECLADO
        ===================================================================== */
     function bindEvents() {
-      // Abas laterais e gaveta mobile/desktop
       els.tabMasks.addEventListener("click", () => switchSidebarTab("masks"));
       els.tabMacros.addEventListener("click", () => switchSidebarTab("macros"));
       els.tabCorrections.addEventListener("click", () => switchSidebarTab("corrections"));
@@ -4408,16 +4568,14 @@
         if (e.target === els.modalBackdrop) closeModal();
       });
 
-      // Editor: input, colar texto limpo com correções e proteção contra vírgula/espaço
+      // Editor
       els.editor.addEventListener("input", () => {
         if (state.interimSpan) return;
         updateHeadingStyles();
         updateCounts();
       });
       els.editor.addEventListener("keydown", (e) => {
-        // Garante quebra de linha como <div class="report-line">
         if (e.key === " ") {
-          // Capitalização automática de início de frase ao digitar manualmente espaço? Apenas atualiza estado
           setTimeout(updateEmptyState, 0);
         }
       });
@@ -4433,6 +4591,7 @@
       document.addEventListener("selectionchange", () => {
         const sel = window.getSelection();
         if (sel && sel.rangeCount > 0 && els.editor.contains(sel.getRangeAt(0).startContainer)) {
+          if (state.interimSpan && state.interimSpan.contains(sel.getRangeAt(0).startContainer)) return;
           state.lastEditorSelection = sel.getRangeAt(0).cloneRange();
         }
       });
@@ -4485,11 +4644,9 @@
       syncDefaultBackupOnce();
       compileCorrectionRules();
 
-      // Tema salvo (padrão escuro azul-marinho com folha branca, fiel ao visual original)
       const savedTheme = readSafeStorage(STORAGE_KEYS.THEME);
       applyTheme(savedTheme === null ? true : savedTheme === "dark");
 
-      // Tamanho da fonte e parágrafo duplo salvos
       if (els.fontSizeSelect) {
         els.fontSizeSelect.value = state.fontSize;
         els.editor.style.fontSize = state.fontSize;
@@ -4500,7 +4657,7 @@
       updateAlignButtonsUI("left");
       updateLocalBiasUI();
 
-      // Renderizações iniciais (começa sempre com folha branca e título limpos)
+      // Começa sempre com folha branca e título limpos
       els.examTitle.value = "";
       els.editor.innerHTML = "";
       state.lastSavedSnapshot = "";
@@ -4515,7 +4672,11 @@
       addDiagLog("INIT", `LaudoVoz Pro pronto (${isMacOS() ? "macOS" : "Desktop/Outro"}, GUM=${state.useGumMeter}, ${state.masks.length} máscaras, ${state.corrections.length} correções).`);
     }
 
-    window.addEventListener("load", initApp);
+    if (document.readyState === "complete") {
+      setTimeout(initApp, 0);
+    } else {
+      window.addEventListener("load", initApp);
+    }
   </script>
 </body>
 </html>
